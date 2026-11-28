@@ -69,29 +69,7 @@ export default function StatusChanger({ order, onUpdated }) {
         )}
       </div>
 
-      {entrega.bloqueo && (
-        <div className="entrega-forzar">
-          <p className="fin-missing" style={{ marginTop: 0 }}>{entrega.bloqueo}</p>
-          <label className="entrega-forzar__motivo">
-            Si de todos modos ya se entregó, escribe el motivo (queda registrado con tu nombre):
-            <textarea
-              className="input"
-              rows={2}
-              value={entrega.motivo}
-              onChange={(e) => entrega.setMotivo(e.target.value)}
-              placeholder="Ej. El cliente pagó en efectivo; el precio se captura después."
-            />
-          </label>
-          <div className="status-changer__row" style={{ gap: 8, flexWrap: 'wrap' }}>
-            <button type="button" className="btn btn--primary" disabled={entrega.saving || entrega.motivo.trim().length < 5} onClick={entrega.forzar}>
-              {entrega.saving ? 'Guardando…' : 'Entregar de todos modos'}
-            </button>
-            <button type="button" className="btn btn--ghost" disabled={entrega.saving} onClick={entrega.cancelarBloqueo}>
-              Cancelar
-            </button>
-          </div>
-        </div>
-      )}
+      {entrega.modal}
 
       {canOverride && (
         <div className="status-changer__row" style={{ marginTop: 8 }}>
@@ -114,7 +92,6 @@ export default function StatusChanger({ order, onUpdated }) {
       )}
 
       {error && <p className="form-error">{error.message}</p>}
-      {entrega.error && <p className="form-error">{entrega.error.message}</p>}
     </div>
   )
 }

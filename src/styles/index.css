@@ -6201,3 +6201,71 @@ body {
   scrollbar-width: none;
 }
 .design-root .ds-tab { flex: 0 0 auto; white-space: nowrap; }
+
+/* V226 — Modal de entrega y cobro */
+.entrega-cobro { display: flex; flex-direction: column; gap: 10px; }
+.entrega-cobro__simple { margin: 0; font-size: 1.05rem; }
+.entrega-cobro__pedido {
+  margin: 0; padding: 8px 10px; border-radius: var(--radius-md);
+  background: var(--color-info-soft); color: var(--color-info);
+}
+.entrega-cobro__aviso {
+  margin: 0; padding: 8px 10px; border-radius: var(--radius-md);
+  background: #fff6d6; color: var(--color-warning); border: 1px solid var(--color-amber);
+}
+.entrega-cobro__tabla { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+.entrega-cobro__tabla th, .entrega-cobro__tabla td { padding: 6px 8px; border-bottom: 1px solid var(--color-border); text-align: left; }
+.entrega-cobro__tabla th { color: var(--color-text-muted); font-weight: 600; font-size: 0.82rem; }
+.entrega-cobro__tabla .num { text-align: right; white-space: nowrap; }
+.entrega-cobro__tabla small { color: var(--color-text-muted); }
+.fin-missing-inline { color: var(--color-danger); font-weight: 600; }
+.entrega-cobro__resumen { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; margin: 0; }
+.entrega-cobro__resumen dt { margin: 0; }
+.entrega-cobro__resumen dt small { color: var(--color-text-muted); }
+.entrega-cobro__resumen dd { margin: 0; text-align: right; white-space: nowrap; }
+.entrega-cobro__resto { margin: 0; font-size: 1.35rem; text-align: right; }
+.entrega-cobro__resto b { font-size: 1.6rem; }
+.entrega-cobro__resto--ok { color: var(--color-good); font-weight: 700; }
+.entrega-cobro__factura { margin: 0; color: var(--color-text-muted); }
+.entrega-cobro__opciones { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.entrega-cobro__opcion {
+  display: flex; flex-direction: column; gap: 4px; text-align: left; cursor: pointer;
+  padding: 14px; border-radius: var(--radius-md); border: 2px solid var(--color-border);
+  background: var(--color-surface); color: var(--color-text); font: inherit;
+}
+.entrega-cobro__opcion b { font-size: 1.05rem; }
+.entrega-cobro__opcion span { color: var(--color-text-muted); font-size: 0.88rem; }
+.entrega-cobro__opcion--sel { border-color: var(--color-black); background: var(--color-bg); }
+.entrega-cobro__opcion:disabled { opacity: 0.45; cursor: not-allowed; }
+.entrega-cobro__seccion { display: flex; flex-direction: column; gap: 10px; padding-top: 4px; }
+.entrega-cobro__faltan {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  padding: 8px 10px; border-radius: var(--radius-md); background: var(--color-orange-soft); color: var(--color-orange-strong);
+}
+.entrega-cobro__faltan p { margin: 0; }
+.entrega-cobro__atajos { display: flex; flex-wrap: wrap; gap: 6px; }
+.entrega-cobro__acciones { display: flex; flex-wrap: wrap; gap: 8px; }
+.pagos-filas { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.pagos-filas__fila {
+  display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.4fr) auto;
+  gap: 8px; align-items: end; width: 100%;
+}
+.pagos-filas__campo { display: flex; flex-direction: column; gap: 3px; font-size: 0.85rem; color: var(--color-text-muted); min-width: 0; }
+.pagos-filas__campo .input { width: 100%; }
+.pagos-filas__quitar { align-self: center; }
+@media (max-width: 600px) {
+  .entrega-cobro__opciones { grid-template-columns: minmax(0, 1fr); }
+  .pagos-filas__fila { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
+  .pagos-filas__campo--ref { grid-column: 1 / 3; }
+}
+.entrega-cobro__queda { margin: 0; color: var(--color-text-muted); }
+@media (max-width: 600px) { .pagos-filas__fila + .pagos-filas__fila { border-top: 1px dashed var(--color-border); padding-top: 8px; } }
+/* V227 — crédito con saldo */
+.badge--credito { background: var(--color-orange-soft); color: var(--color-orange-strong); border: 1px solid var(--color-orange); }
+.badge--credito-vencido { background: var(--color-danger-soft); color: var(--color-danger); border-color: var(--color-danger); }
+.badge--liquidado { background: var(--color-good-soft); color: var(--color-good); border: 1px solid var(--color-good); }
+.cobro-card { display: flex; flex-direction: column; gap: 10px; }
+.cobro-card__estado { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.cobro-card__credito { margin: 0; }
+.cobro-card__vencida { color: var(--color-danger); }
+.cobro-card > .btn { align-self: flex-start; }

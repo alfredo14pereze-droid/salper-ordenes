@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { etiquetaMetodo, etiquetaTipoPago } from '../utils/cobroEntrega'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import RequireRole from '../components/common/RequireRole'
 import { Loading, ErrorState } from '../components/common/States'
@@ -304,7 +305,7 @@ function AbonosDelPedido({ pedido, abonos, puedeRegistrar, puedeBorrar, recibido
     onCambio()
   }
 
-  const metodoLabel = (k) => METODOS_PAGO.find((m) => m.key === k)?.label || k
+  const metodoLabel = (k) => etiquetaMetodo(k)
 
   return (
     <div>
@@ -373,7 +374,7 @@ function AbonosDelPedido({ pedido, abonos, puedeRegistrar, puedeBorrar, recibido
           {abonos.map((a) => (
             <div key={a.id} className="pedido-abono">
               <div>
-                <b>{formatMxn(a.monto)}</b> · {metodoLabel(a.metodo_pago)}
+                <b>{formatMxn(a.monto)}</b> · {a.tipo && a.tipo !== 'abono' ? `${etiquetaTipoPago(a.tipo)} · ` : ''}{metodoLabel(a.metodo_pago)}{a.referencia ? ` · ${a.referencia}` : ''}
                 <div className="pantone-hint" style={{ margin: 0 }}>
                   {formatDateTime(a.created_at)} · recibió {a.recibido_por}
                   {a.notas ? ` · ${a.notas}` : ''}

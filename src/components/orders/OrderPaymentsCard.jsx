@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { fetchAnticipos, createAnticipo, deleteAnticipo, METODOS_PAGO } from '../../services/anticiposService'
+import { etiquetaMetodo, etiquetaTipoPago } from '../../utils/cobroEntrega'
 import { setOrderTotal } from '../../services/ordersService'
 import { formatDateTime } from '../../utils/dates'
 import { useAuth } from '../../contexts/AuthContext'
@@ -274,7 +275,7 @@ export default function OrderPaymentsCard({ order, onUpdated }) {
               <div>
                 <span className="document-row__label">{formatMonto(a.monto)}</span>
                 <p className="pending-card__garment" style={{ marginTop: 2 }}>
-                  {METODOS_PAGO.find((m) => m.key === a.metodo_pago)?.label || a.metodo_pago} · Recibió: {a.recibido_por}
+                  {a.tipo && a.tipo !== 'anticipo' ? `${etiquetaTipoPago(a.tipo)} · ` : ''}{etiquetaMetodo(a.metodo_pago)}{a.referencia ? ` · ${a.referencia}` : ''} · Recibió: {a.recibido_por}
                 </p>
                 <p className="document-row__empty" style={{ marginTop: 2 }}>
                   {formatDateTime(a.created_at)}

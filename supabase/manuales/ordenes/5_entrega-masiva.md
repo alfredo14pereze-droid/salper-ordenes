@@ -4,7 +4,7 @@ titulo: Entrega masiva
 ---
 ## Resumen
 
-**Entrega masiva** sirve para marcar varias órdenes como entregadas al mismo tiempo, en vez de abrirlas una por una. Cada orden se revisa igual que en su detalle: si le faltan precios o datos de factura, no se entrega y te dice por qué.
+**Entrega masiva** sirve para marcar varias órdenes como entregadas al mismo tiempo, en vez de abrirlas una por una. Cada orden se revisa igual que en su detalle: si le faltan precios o datos de factura, no se entrega y te dice por qué. Aquí solo se entregan directo las que **no llevan cobro** (mostrador, Salper, ATR) o que **ya están pagadas**; las que tienen saldo se cobran una por una.
 
 ## ¿Quién lo usa?
 
@@ -26,9 +26,15 @@ titulo: Entrega masiva
 4. Palomea las órdenes que ya se entregaron. Para marcarlas todas, usa **Seleccionar todas**.
 5. Dale **Marcar 5 como entregadas** (el número cambia según cuántas elijas).
 6. Confirma en el mensaje. Mientras trabaja, el botón dice "Entregando 2 de 5…".
-7. Al terminar sale un resumen: cuáles se entregaron y cuáles no.
+7. Al terminar sale un resumen: cuáles se entregaron, cuáles tienen saldo y cuáles no se pudieron.
 
 > Las órdenes entregadas pasan a **Órdenes pasadas**.
+
+### Cómo cobrar las que tienen saldo
+
+1. En el resumen salen en **"N tienen saldo: cóbralas al entregar, una por una"**, con el resto de cada una.
+2. Dale **Cobrar al entregar** en una orden: se abre la misma cuenta que en su detalle.
+3. Elige **Liquidar ahora** o **Entregar a crédito** y confirma. Ver [Seguimiento de una orden](manual:detalle-orden).
 
 ### Qué hacer con las que no se pudieron entregar
 
@@ -42,7 +48,7 @@ Solo si ya se entregaron aunque falten datos.
 
 1. En el resumen, abajo de las que no se pudieron, escribe el motivo (mínimo 5 letras). Ej. "Órdenes entregadas en septiembre; los precios se capturan después."
 2. Dale **Entregar de todos modos** y confirma.
-3. El motivo queda registrado en cada orden con tu nombre, y la orden muestra **Entregada de todos modos**.
+3. El motivo queda registrado en cada orden con tu nombre, y la orden muestra **Entregada de todos modos**. Las que llevan cobro quedan **a crédito**, porque su total no está completo.
 
 ### Cómo cerrar el resumen
 
@@ -53,6 +59,7 @@ Solo si ya se entregaron aunque falten datos.
 - La etiqueta de color de cada orden es su estado actual (ej. **Lista para entregar**). Ver el manual [Seguimiento de una orden](manual:detalle-orden).
 - Renglón marcado: esa orden está seleccionada.
 - **✓ 5 órdenes entregadas**: las que sí quedaron.
+- **Tienen saldo**: hay que cobrarlas con **Cobrar al entregar**.
 - Texto en rojo: las que no se entregaron y por qué.
 
 ## Si eres de…

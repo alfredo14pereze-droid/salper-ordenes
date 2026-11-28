@@ -42,31 +42,8 @@ export default function EntregaRapida({ order, onEntregada, variante = 'banner' 
         </button>
       </div>
 
-      {e.bloqueo && (
-        <div className="entrega-forzar">
-          <p className="fin-missing" style={{ marginTop: 0 }}>{e.bloqueo}</p>
-          <label className="entrega-forzar__motivo">
-            Si de todos modos ya se entregó, escribe el motivo (queda registrado con tu nombre):
-            <textarea
-              className="input"
-              rows={2}
-              value={e.motivo}
-              onChange={(ev) => e.setMotivo(ev.target.value)}
-              placeholder="Ej. El cliente pagó en efectivo; el precio se captura después."
-            />
-          </label>
-          <div className="entrega-rapida__fila">
-            <button type="button" className="btn btn--primary" disabled={e.saving || e.motivo.trim().length < 5} onClick={e.forzar}>
-              {e.saving ? 'Guardando…' : 'Entregar de todos modos'}
-            </button>
-            <button type="button" className="btn btn--ghost" disabled={e.saving} onClick={e.cancelarBloqueo}>
-              Cancelar
-            </button>
-          </div>
-        </div>
-      )}
+      {e.modal}
 
-      {e.error && <p className="form-error">{e.error.message}</p>}
     </div>
   )
 }

@@ -9,6 +9,8 @@ import { canConfirmOrderChanges } from '../../utils/permissions'
 import { codigoProductoFrisa, etiquetaSecuencia, secuenciaDeOrden } from '../../utils/frisa'
 import { useLineasMostrador } from '../../hooks/useLineasMostrador'
 import { useFolioPedido } from '../../hooks/useFolioPedido'
+import { useCreditoOrden } from '../../hooks/useCreditoOrden'
+import { pesos } from '../../utils/cobroEntrega'
 import EntregaRapida from './EntregaRapida'
 
 export default function OrderCard({ order, orderType, onUpdated }) {
@@ -29,6 +31,13 @@ export default function OrderCard({ order, orderType, onUpdated }) {
   const conMostrador = !!lineasMostrador && lineasMostrador.size > 0
   // V176 — folio del pedido al que pertenece (solo lo ven los roles de dinero).
   const folioPedido = useFolioPedido(order.pedido_id)
+  // V227 — entregada a crédito con saldo: "Crédito · $X pendiente" (rojo si venció).
+  const credito = useCreditoOrden(order.id, order.status === 'completado')
+  const badgeCredito = credito && (
+    <span className={`badge badge--credito${credito.vencida ? ' badge--credito-vencido' : ''}`} title={credito.credito_fecha_limite ? `Fecha límite: ${formatDate(credito.credito_fecha_limite)}` : undefined}>
+      Crédito · {pesos(credito.saldo)} pendiente{credito.vencida ? ' (vencido)' : ''}
+    </span>
+  )
   // V155 — órdenes de Frisa: código del producto y su secuencia de procesos.
   const codigoFrisa = codigoProductoFrisa(order)
   const secuenciaFrisa = etiquetaSecuencia(secuenciaDeOrden(order))
@@ -107,6 +116,7 @@ export default function OrderCard({ order, orderType, onUpdated }) {
           <TypeBadge type={orderType} />
           {conMostrador && <span className="badge badge--mostrador">Mostrador</span>}
           {folioPedido && <span className="badge badge--pedido">Pedido {folioPedido}</span>}
+          {badgeCredito}
           <span className={dueClass}>{dueLabel}</span>
         </div>
         <div className="order-card__footer">
@@ -128,6 +138,7 @@ export default function OrderCard({ order, orderType, onUpdated }) {
             {conMostrador && <span className="badge badge--mostrador" style={{ marginLeft: 6 }}>Mostrador</span>}
             {folioPedido && <span className="badge badge--pedido" style={{ marginLeft: 6 }}>{folioPedido}</span>}
           </span>
+          {badgeCredito}
           <span className="order-card__compact-sub">
             {order.client_name} · {dueLabel}
           </span>

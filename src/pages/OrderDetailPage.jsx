@@ -12,6 +12,7 @@ import PhotoGallery from '../components/orders/PhotoGallery'
 import OrderItemsCard from '../components/orders/OrderItemsCard'
 import OrderDocumentsCard from '../components/orders/OrderDocumentsCard'
 import OrderPaymentsCard from '../components/orders/OrderPaymentsCard'
+import OrderCobroCard from '../components/orders/OrderCobroCard'
 import OrderFacturacionCard from '../components/orders/OrderFacturacionCard'
 import PedidoDeOrdenCard from '../components/pedidos/PedidoDeOrdenCard'
 import OrderDetailsCard from '../components/orders/OrderDetailsCard'
@@ -268,6 +269,13 @@ function OrderDetailContent() {
               </p>
             )}
             <OrderDocumentsCard order={order} onUpdated={refresh} />
+          </section>
+        )}
+
+        {/* V227 — cómo se cobró la entrega, saldo de crédito y "Registrar abono". */}
+        {user && canViewFinanzas(role) && order.status === 'completado' && order.order_type_key !== 'frisa' && (
+          <section className="card">
+            <OrderCobroCard order={order} onUpdated={refresh} />
           </section>
         )}
 

@@ -1,4 +1,5 @@
 import { Document, Page, View, Text, Image, StyleSheet } from '@react-pdf/renderer'
+import { etiquetaMetodo } from '../../utils/cobroEntrega'
 import logo from '../../assets/salper-logo.png'
 
 // Resumen de entrega (V77): todo en un solo lugar — cliente, qué se entrega,
@@ -189,7 +190,7 @@ export default function EntregaResumenPdf({ data }) {
             {anticipos.map((a, i) => (
               <View key={i} style={styles.totRow}>
                 <Text>
-                  {fecha(a.fecha)} · {a.metodo_pago} · recibió {a.recibido_por}
+                  {fecha(a.fecha)} · {etiquetaMetodo(a.metodo_pago)} · recibió {a.recibido_por}
                 </Text>
                 <Text>{mxn(a.monto)}</Text>
               </View>

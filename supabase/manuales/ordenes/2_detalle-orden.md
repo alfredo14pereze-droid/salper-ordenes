@@ -107,13 +107,32 @@ Solo **Ventas tienda**, **Admin tienda** y **Administración general**.
 3. **Descargar remisión**: solo aparece cuando la orden ya está **Entregada**.
 4. Primero se abre la vista previa; desde ahí lo descargas.
 
-### Cómo confirmar la entrega al cliente
+### Cómo confirmar la entrega al cliente (y cobrar)
 
 1. Cuando la orden está **Lista para entregar**, arriba sale un recuadro verde: "✓ Lista para entregar".
-2. Cuando el cliente la reciba, dale **Confirmar entrega al cliente**.
-3. La orden pasa a **Entregada** y se va a **Órdenes pasadas**.
+2. Cuando el cliente la reciba, dale **Confirmar entrega al cliente**. Se abre la cuenta de la orden.
+3. Revisa la tabla: **Prenda / talla**, **Cant. surtida**, **Precio unitario** e **Importe**. Se cobra lo que Terminado surtió; si una talla no tiene surtida, sale un aviso amarillo y se cobra lo pedido.
+4. Abajo ves el **Total**, los anticipos y abonos que ya dio (con fecha y método) y el **Resto por cobrar**. Si pide factura, sale la razón social como recordatorio.
+5. Elige cómo se entrega:
+   - **Liquidar ahora**: el cliente paga todo el resto. Escoge el método (efectivo, transferencia, tarjeta de débito o crédito, cheque, depósito u otro), el monto y, si quieres, la referencia (folio de transferencia, últimos 4 de la tarjeta, número de cheque). Si paga con dos métodos, dale **+ Agregar otro método**. Los pagos deben sumar **exacto** el resto; si falta, te pregunta si lo registras como abono y dejas el resto a crédito.
+   - **Entregar a crédito**: paga después. Puedes poner fecha límite (atajos 15, 30 y 60 días), una nota y, si deja algo, palomea **Registrar un abono ahora**.
+6. Dale **Cobrar y entregar** o **Entregar a crédito**. La orden pasa a **Entregada** y se va a **Órdenes pasadas**.
 
-> Para entregar, los precios y los datos de factura tienen que estar completos. Si ya se entregó aunque falten, dale **Entregar de todos modos** y escribe el motivo: queda registrado con tu nombre y la orden muestra **Entregada de todos modos**.
+> Si el anticipo ya cubrió todo, sale **Pagado ✓** y solo das **Confirmar entrega**.
+>
+> Las órdenes de **Venta de mostrador**, del cliente **Salper** (stock) y de **ATR** no llevan cobro: solo te pregunta "¿Marcar como entregada?".
+>
+> Si la orden está en un **pedido**, la cuenta es la del pedido completo (dice cuántas órdenes incluye) y el pago se guarda en el pedido.
+>
+> Para entregar, los precios y los datos de factura tienen que estar completos. Si ya se entregó aunque falten, escribe el motivo y dale **Entregar a crédito de todos modos**: queda registrado con tu nombre y la orden muestra **Entregada de todos modos**. Como el total no está completo, solo se puede a crédito.
+
+### Cómo registrar un abono a una orden entregada a crédito
+
+1. Abre la orden. En **Cobro de la entrega** ves si quedó **Liquidada ✓**, **Entregada sin cobro** o **Crédito · $X pendiente** (en rojo si ya pasó la fecha límite), y todos sus pagos.
+2. Dale **Registrar abono**, captura el método, el monto y la referencia (puedes agregar otro método) y dale **Guardar abono**.
+3. Cuando el saldo llega a $0.00, la orden pasa sola a **Liquidada ✓**.
+
+> En la lista de órdenes, las entregadas a crédito con saldo muestran la etiqueta **Crédito · $X pendiente**.
 
 ### Cómo cancelar, reactivar o eliminar una orden
 
@@ -157,7 +176,9 @@ Otros avisos:
 ## Problemas comunes
 
 - **No me sale el botón Confirmar entrega al cliente** → La orden todavía no está **Lista para entregar**, o tu rol no entrega. Pídeselo a Admin tienda, Admin fábrica o Administración general.
-- **Me dice que faltan precios o datos fiscales al entregar** → Completa **Precios y facturación**. Si ya se entregó de todos modos, usa **Entregar de todos modos** con el motivo.
+- **Me dice que faltan precios o datos fiscales al entregar** → Completa **Precios y facturación**. Si ya se entregó de todos modos, escribe el motivo y entrégala a crédito de todos modos.
+- **No me deja Cobrar y entregar** → Los pagos deben sumar exacto el **Resto por cobrar**. Si el cliente dejó menos, regístralo como abono y entrégala a crédito.
+- **No veo Registrar abono** → Solo sale en órdenes entregadas a crédito, para Ventas, Contabilidad, Admin tienda y Administración general.
 - **No me deja editar** → Solo Ventas tienda, Admin tienda y Administración general editan datos y prendas. Una orden **Eliminada** ya no admite cambios de nadie.
 - **No veo la tarjeta de Pagos** → Los pagos solo los ven los roles de finanzas. En las órdenes de Frisa no hay pagos.
 - **Marqué una etapa por error** → Usa **Regresar a "en proceso"** o **Regresar a "pendiente"** en **Etapas de producción**.

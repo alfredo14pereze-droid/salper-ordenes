@@ -1,7 +1,7 @@
 // node --test src/utils/entregaMasiva.test.js
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { entregarVarias, esBloqueoDeRequisitos, motivoBloqueo, ordenesEntregables } from './entregaMasiva.js'
+import { entregarVarias, entregarSinModal, esBloqueoDeRequisitos, motivoBloqueo, ordenesEntregables } from './entregaMasiva.js'
 
 const orders = [
   { id: 'a', order_number: 'ESC-001', client_name: 'Colegio Uno', status: 'terminado' },
@@ -49,4 +49,33 @@ test('textos de bloqueo', () => {
   assert.equal(esBloqueoDeRequisitos('No se puede marcar como entregada. Falta precio en: X.'), true)
   assert.equal(esBloqueoDeRequisitos('Esta orden está cancelada.'), false)
   assert.equal(motivoBloqueo('No se puede marcar como entregada. Falta precio en: X.'), 'Falta precio en: X.')
+})
+
+test('V226: entregarVarias separa las que tienen saldo (porCobrar)', async () => {
+  const r = await entregarVarias(['a', 'b'], async (id) => (id === 'b' ? { porCobrar: { resto: 500 } } : { error: null }))
+  assert.deepEqual(r.entregadas, ['a'])
+  assert.deepEqual(r.porCobrar, [{ id: 'b', resto: 500 }])
+})
+
+test('V226: entregarSinModal elige la condición según la cuenta', async () => {
+  const cuentas = {
+    mostrador: { caso: 'sin_cobro', resto: 0 },
+    pagada: { caso: 'cobro', resto: 0 },
+    saldo: { caso: 'cobro', resto: 1200, pedido: { folio: 'PED-0001' } },
+    incompleta: { caso: 'cobro', resto: 0, total_incompleto: true },
+    sinPrecio: { caso: 'cobro', resto: 300, bloqueo: 'No se puede marcar como entregada. Falta precio en: Playera G.' },
+  }
+  const llamadas = []
+  const api = {
+    fetchCobro: async (id) => ({ data: cuentas[id], error: null }),
+    entregarConCobro: async (id, o) => { llamadas.push([id, o.condicion, !!o.forzar]); return { error: null } },
+  }
+  assert.deepEqual(await entregarSinModal('mostrador', {}, api), { error: null })
+  assert.deepEqual(await entregarSinModal('pagada', {}, api), { error: null })
+  assert.deepEqual(await entregarSinModal('saldo', {}, api), { porCobrar: { resto: 1200, pedido: 'PED-0001' } })
+  assert.ok((await entregarSinModal('incompleta', {}, api)).porCobrar)
+  const b = await entregarSinModal('sinPrecio', {}, api)
+  assert.ok(esBloqueoDeRequisitos(b.error.message))
+  await entregarSinModal('sinPrecio', { forzar: true, motivo: 'Se la llevó' }, api)
+  assert.deepEqual(llamadas, [['mostrador', 'sin_cobro', false], ['pagada', 'liquidado', false], ['sinPrecio', 'credito', true]])
 })

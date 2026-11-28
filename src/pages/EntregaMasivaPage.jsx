@@ -6,14 +6,18 @@ import StatusBadge from '../components/orders/StatusBadge'
 import { useOrders } from '../hooks/useOrders'
 import { useAuth } from '../contexts/AuthContext'
 import { canDeliverOrder, canForceDelivery } from '../utils/permissions'
-import { entregarOrden } from '../services/ordersService'
+import { fetchCobro, entregarConCobro } from '../services/cobroService'
+import EntregaCobroModal from '../components/orders/EntregaCobroModal'
+import { pesos } from '../utils/cobroEntrega'
 import { resumenPrendas } from '../utils/prendas'
 import { formatDate } from '../utils/dates'
-import { entregarVarias, motivoBloqueo, ordenesEntregables } from '../utils/entregaMasiva'
+import { entregarVarias, entregarSinModal, motivoBloqueo, ordenesEntregables } from '../utils/entregaMasiva'
 import AyudaModulo from '../components/common/AyudaModulo'
 
 // Entrega masiva: marcar muchas órdenes como entregadas a la vez. Cada una
-// pasa por entregar_orden (V160): mismas reglas que el botón del detalle. Las
+// pasa por las mismas reglas que el botón del detalle. V226: se entregan directo
+// las que no llevan cobro o ya están pagadas; las que tienen saldo quedan en
+// "Cobrar al entregar" y se cobran una por una en el modal. Las
 // que falten de precio/factura se listan aparte y, con permiso, se pueden
 // "entregar de todos modos" con un motivo (queda registrado en cada orden).
 export default function EntregaMasivaPage() {
@@ -34,6 +38,7 @@ function EntregaMasivaContent() {
   const [progreso, setProgreso] = useState(null) // { n, total }
   const [resultado, setResultado] = useState(null)
   const [motivo, setMotivo] = useState('')
+  const [cobrando, setCobrando] = useState(null) // orden abierta en el modal de cobro
 
   const porId = useMemo(() => Object.fromEntries(orders.map((o) => [o.id, o])), [orders])
   const lista = useMemo(() => ordenesEntregables(orders, { soloListas, busqueda }), [orders, soloListas, busqueda])
@@ -60,7 +65,8 @@ function EntregaMasivaContent() {
 
   async function entregar(ids, opciones = {}) {
     setProgreso({ n: 0, total: ids.length })
-    const r = await entregarVarias(ids, entregarOrden, { ...opciones, onProgreso: (n, total) => setProgreso({ n, total }) })
+    const api = { fetchCobro, entregarConCobro }
+    const r = await entregarVarias(ids, (id, o) => entregarSinModal(id, o, api), { ...opciones, onProgreso: (n, total) => setProgreso({ n, total }) })
     setProgreso(null)
     return r
   }
@@ -84,6 +90,7 @@ function EntregaMasivaContent() {
     const r = await entregar(ids, { forzar: true, motivo: motivo.trim() })
     setResultado((prev) => ({
       entregadas: [...prev.entregadas, ...r.entregadas],
+      porCobrar: [...(prev.porCobrar || []), ...r.porCobrar],
       bloqueadas: r.bloqueadas,
       errores: [...prev.errores, ...r.errores],
       forzadas: [...(prev.forzadas || []), ...r.entregadas],
@@ -102,6 +109,7 @@ function EntregaMasivaContent() {
       <h1 className="page-title">Entrega masiva <AyudaModulo id="entrega-masiva" /></h1>
       <p className="page-subtitle">
         Marca varias órdenes como entregadas al mismo tiempo. Se revisa cada una igual que en su detalle (precios y factura).
+        Las que no llevan cobro o ya están pagadas se entregan directo; las que tienen saldo se cobran una por una.
       </p>
 
       {resultado && (
@@ -112,6 +120,26 @@ function EntregaMasivaContent() {
               {resultado.forzadas?.length > 0 && ` (${resultado.forzadas.length} de todos modos, con motivo)`}:{' '}
               {resultado.entregadas.map(folio).join(', ')}
             </p>
+          )}
+          {resultado.porCobrar?.length > 0 && (
+            <div className="entrega-forzar">
+              <p className="fin-missing" style={{ marginTop: 0 }}>
+                {resultado.porCobrar.length} {resultado.porCobrar.length === 1 ? 'tiene' : 'tienen'} saldo: cóbralas al entregar, una por una.
+              </p>
+              <ul className="entrega-masiva__bloqueadas">
+                {resultado.porCobrar.map((p) => (
+                  <li key={p.id}>
+                    <Link to={`/orden/${p.id}`}>{folio(p.id)}</Link> · {porId[p.id]?.client_name} — resto {pesos(p.resto)}
+                    {p.pedido ? ` (pedido ${p.pedido})` : ''}{' '}
+                    {porId[p.id] && porId[p.id].status !== 'completado' && (
+                      <button type="button" className="btn btn--primary btn--small" disabled={ocupado} onClick={() => setCobrando(porId[p.id])}>
+                        Cobrar al entregar
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
           {resultado.bloqueadas.length > 0 && (
             <div className="entrega-forzar">
@@ -165,6 +193,22 @@ function EntregaMasivaContent() {
             Cerrar resumen
           </button>
         </section>
+      )}
+
+      {cobrando && (
+        <EntregaCobroModal
+          order={cobrando}
+          onClose={() => setCobrando(null)}
+          onEntregada={() => {
+            const id = cobrando.id
+            setResultado((prev) => prev && ({
+              ...prev,
+              entregadas: [...prev.entregadas, id],
+              porCobrar: prev.porCobrar.filter((p) => p.id !== id),
+            }))
+            refresh()
+          }}
+        />
       )}
 
       <section className="card">

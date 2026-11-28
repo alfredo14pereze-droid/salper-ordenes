@@ -8941,3 +8941,64 @@ desde "Nueva orden" que cuenten igual.
 - **No probado:** en un iPhone real (el pinch y el safe area solo se ven ahí) y con datos reales de las tablas de
   producción y Frisa (el ejemplo local no tiene esos datos).
 
+
+## V225–V227 — Entrega con cobro: liquidado / crédito / sin cobro (2026-11-28, rama `entrega-cobro`, SQL APLICADO, en `main`/producción)
+
+Pedido de Alfredo (prompt en 3 fases): al presionar "Entregar", registrar cómo se cerró la venta.
+- **Esquema (V225, APLICADO 2026-11-28, comprobación 2·2·true·true·false·0).** Ya existían `anticipos` (orden suelta)
+  y `pedido_abonos` (pedido): **se extendieron**, no se creó tabla `pagos`. Las dos ganan `tipo`
+  (`anticipo` | `abono` | `liquidacion`; default `anticipo` en anticipos y `abono` en pedido_abonos, así las filas viejas
+  quedan bien) y `referencia`; el CHECK de `metodo_pago` acepta además `tarjeta_debito`, `tarjeta_credito`, `cheque`,
+  `deposito`, `otro` (`tarjeta` sigue válido para lo viejo y para `create_anticipo`, que no se tocó). La fecha del pago
+  es `created_at`; quién lo registró, `created_by` / `recibido_por`.
+- **Decisión de privacidad:** la condición de entrega NO va en `orders` (la lee cualquier rol y el invitado con liga);
+  va en la tabla nueva `orden_entrega_cobro` (una fila por orden: `condicion_entrega` liquidado/credito/sin_cobro,
+  `credito_fecha_limite`, `credito_nota`, `total_al_entregar`/`resto_al_entregar` (foto; null en sin cobro),
+  `pedido_id`, `entregado_en/por/por_nombre`, `liquidado_en`). RLS de lectura `fin_puede_ver()`. Las órdenes entregadas
+  antes de esto no tienen fila (no se migró nada).
+- **Funciones (V226, APLICADO 2026-11-28, comprobación 1·1·false·false·true).** No tocan `entregar_orden` (V160),
+  `orden_totales` ni `pedido_totales`.
+  - `cobro_lineas(orden)`: renglones con la cantidad **surtida** (`items[].sizes[].cantidad_surtida`) o la pedida si no
+    hay, × (precio + extras V77).
+  - `cobro_calcular(orden)` (interna, sin grant): caso `sin_cobro` (tipo venta_mostrador o frisa, cliente Salper
+    (`nombre_normalizado = 'salper'`), ATR (`atr_cliente_id()` o `atr_inventario`), pedido de mostrador, o todas las
+    líneas de mostrador) o `cobro`; total con el IVA de `orden_facturacion` (igual que `orden_totales`); pagos
+    previos; resto; `lineas_sin_surtida`; `total_incompleto`; `bloqueo` (texto de `fin_validar_entrega`).
+    **Orden en pedido:** cuenta del pedido completo (órdenes activas, sin IVA como V176; pagos = anticipo del pedido +
+    `pedido_abonos` + anticipos de sus órdenes).
+  - `orden_cobro(orden)`: lo mismo para la pantalla (fin.ver u orden.entregar).
+  - `entregar_orden_cobro(orden, condicion, pagos jsonb, fecha_limite, nota, forzar, motivo)`: valida (liquidar = suma
+    EXACTA al resto; crédito = abono menor al resto; sin cobro solo en caso A; falta precio → solo crédito y con
+    "de todos modos"), llama a `entregar_orden` (permiso `orden.entregar`, candado, forzada, estado e historial),
+    guarda los pagos (en `pedido_abonos` si hay pedido, si no en `anticipos`; tipo `liquidacion` o `abono`), la fila de
+    `orden_entrega_cobro` y agrega a la nota del historial "Liquidada al entregar: $X" / "Entregada a crédito, abono…,
+    paga a más tardar…" / "Entregada sin cobro (…)". Si liquida un pedido, sus otras órdenes a crédito pasan a liquidado.
+- **Crédito (V227, APLICADO 2026-11-28, comprobación 2·1·false·false; manuales APLICADOS true·true).** `creditos_pendientes()` (vacío sin fin.ver) para la etiqueta;
+  `registrar_abono_cobro(orden, pagos, nota)` (roles de anticipos: ventas, contabilidad, admin_tienda, admin_general;
+  no deja abonar más que el saldo); triggers `anticipos_cobro_trg` / `pedido_abonos_cobro_trg` → 
+  `cobro_revisar_liquidado`: cualquier pago (también por la tarjeta Pagos o el pedido) que deje el saldo en $0 pasa la
+  orden (o las del pedido) a `liquidado` con nota "Crédito liquidado: saldo en $0.00". Una entregada "de todos modos"
+  sin precio no se liquida sola hasta que tenga precio.
+- **Frontend.**
+  - `useEntregarOrden` ya no usa `window.confirm`: abre `EntregaCobroModal` (portal) desde el detalle (`StatusChanger`,
+    `EntregaRapida`) y las tarjetas. Caso A: "¿Marcar como entregada?". B: tabla prenda/talla · cant. surtida · precio ·
+    importe, aviso amarillo si falta surtida, total / anticipos y abonos con fecha y método / **Resto por cobrar**,
+    razón social si factura, tarjetas **Liquidar ahora** (`PagosFilas`, primera fila con el resto, "+ Agregar otro
+    método"; "Faltan $X — ¿registrar como abono y dejar el resto a crédito?") y **Entregar a crédito** (fecha con atajos
+    15/30/60, nota, abono opcional). C: "Pagado ✓" + Confirmar entrega. Falta precio: motivo + solo crédito.
+  - Entrega masiva: `entregarSinModal` entrega directo sin cobro o pagadas; las de saldo quedan en "N tienen saldo" con
+    **Cobrar al entregar** (abre el modal); las forzadas quedan a crédito.
+  - Lista: etiqueta **Crédito · $X pendiente** (roja "vencido" si pasó la fecha) en `OrderCard` (`useCreditoOrden`, una
+    consulta por minuto o al entregar/abonar).
+  - Detalle: tarjeta **Cobro de la entrega** (`OrderCobroCard`, solo órdenes entregadas con fila en
+    `orden_entrega_cobro`): condición, quién/cuándo, fecha límite, historial de pagos, saldo y **Registrar abono**.
+  - Etiquetas de métodos nuevos en Pagos, Pedido y PDF de entrega (`etiquetaMetodo` en `utils/cobroEntrega.js`).
+  - Ayuda (`ayudaModulos.js`) y manuales `ordenes/2_detalle-orden.md` y `5_entrega-masiva.md` actualizados;
+    SQL `datos_2026-11-28_manuales_entrega_cobro.sql` (reemplaza solo si el md5 sigue siendo el del 22-nov).
+- **Probado:** 50 casos SQL en PGlite con las funciones reales copiadas de Supabase; ejemplo local
+  `salper-cobro-harness` (puerto 5212, PGlite en el navegador con V225–V227 reales): casos A, B simple, B mixto,
+  incompleto → crédito, crédito con IVA, C, pedido agrupado, falta precio, entrega masiva, abonos hasta liquidar,
+  etiqueta naranja/roja, celular 375 px. `vite build` y las pruebas `node --test` limpios.
+- **No probado:** con sesión real en producción (la cuenta de `.env.capturas` ya no entra) ni con un pedido real.
+- **Fuera de alcance (futuro):** cuentas por cobrar por cliente, recordatorios de cobranza, reportes por método de pago,
+  formas de pago del SAT. "Corregir estado manualmente" a Entregada sigue sin pasar por el cobro.
