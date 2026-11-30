@@ -1,9 +1,16 @@
 // Todos los textos, teléfonos, correos y enlaces de la página pública.
 // Edita aquí sin tocar los componentes.
 
-// Número de WhatsApp de ventas: 52 + 10 dígitos, sin espacios ni signos.
-export const WHATSAPP_VENTAS = '528711325140'
-export const WHATSAPP_MENSAJE = 'Hola, me interesa información sobre uniformes SALPER.'
+// Teléfonos de contacto (10 dígitos). El principal también es el de WhatsApp.
+export const TEL_PRINCIPAL = '871 242 9365'
+export const TEL_TIENDA = '871 250 8358'
+
+// '871 242 9365' → '528712429365' (52 + 10 dígitos, sin espacios ni signos).
+export const telConLada = (t) => `52${t.replace(/\D/g, '')}`
+
+// Número de WhatsApp de ventas: siempre el principal.
+export const WHATSAPP_VENTAS = telConLada(TEL_PRINCIPAL)
+export const WHATSAPP_MENSAJE = 'Hola, me interesa información de SALPER'
 
 export function linkWhatsApp(mensaje = WHATSAPP_MENSAJE) {
   return `https://wa.me/${WHATSAPP_VENTAS}?text=${encodeURIComponent(mensaje)}`
@@ -16,6 +23,7 @@ export const REDES = { facebook: FACEBOOK_URL, instagram: INSTAGRAM_URL }
 
 // Correo de ventas para cotizaciones (también es el de derechos ARCO).
 export const CORREO_VENTAS = 'ventas@gruposalper.com'
+export const CORREO_DEPORTES = 'salperdeportes@hotmail.com'
 
 // Un dato "vacío" es '' / null o un texto que empieza con TODO: no se muestra.
 export function hayDato(v) {
@@ -93,7 +101,7 @@ export const TIENDA = {
   ciudad: 'Torreón',
   estado: 'Coahuila',
   pais: 'MX',
-  telefono: '871 242 9365',
+  telefono: TEL_TIENDA,
   horario: [
     { etiqueta: 'Lunes a viernes', dias: [1, 2, 3, 4, 5], abre: '09:00', cierra: '19:00' },
     { etiqueta: 'Sábado', dias: [6], abre: '09:00', cierra: '18:00' },
@@ -168,11 +176,13 @@ export const DESCARGAS = [
 
 export const CONTACTO = {
   titulo: 'Contacto',
-  personas: [
-    { nombre: 'Armando Pérez Towns', telefono: '871 132 5140', correo: 'armando.pt@salperdeportes.com' },
-    { nombre: 'General', telefono: '871 242 9365', correo: 'contacto@salperdeportes.com' },
+  // El principal va primero.
+  telefonos: [
+    { etiqueta: 'Principal', numero: TEL_PRINCIPAL },
+    { etiqueta: 'Tienda de deportes', numero: TEL_TIENDA },
   ],
-  botonWhatsApp: 'Escríbenos por WhatsApp',
+  correos: [CORREO_VENTAS, CORREO_DEPORTES],
+  botonWhatsApp: 'Contáctanos por WhatsApp',
   copyright: 'SALPER S.A. de C.V. · Torreón, Coahuila',
 }
 

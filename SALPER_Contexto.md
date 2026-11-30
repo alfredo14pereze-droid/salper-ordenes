@@ -8304,7 +8304,7 @@ Rama `pagina-publica`. No se tocó la base, ni roles, ni permisos, ni la lógica
   `index.html`.
 
 **Contenido (editable sin tocar componentes)**
-- `src/public-site/content.js`: textos, teléfonos, correos, número de WhatsApp (`WHATSAPP_VENTAS`, hoy el de Armando),
+- `src/public-site/content.js`: textos, teléfonos, correos, número de WhatsApp (`WHATSAPP_VENTAS`, sale de `TEL_PRINCIPAL`),
   redes sociales (`REDES`, con `'#'` se oculta el ícono), clientes, uniformes, PDFs.
 - `src/public-site/catalogo.js`: productos del catálogo (categoría, composición, manga, corte, tallas, fotos).
   Para agregar uno: fotos WebP en `public/img/catalogo/` + un objeto en `PRODUCTOS`.
@@ -9002,3 +9002,17 @@ Pedido de Alfredo (prompt en 3 fases): al presionar "Entregar", registrar cómo 
 - **No probado:** con sesión real en producción (la cuenta de `.env.capturas` ya no entra) ni con un pedido real.
 - **Fuera de alcance (futuro):** cuentas por cobrar por cliente, recordatorios de cobranza, reportes por método de pago,
   formas de pago del SAT. "Corregir estado manualmente" a Entregada sigue sin pasar por el cobro.
+
+## 2026-11-30 — Contacto de la landing (rama `contacto-landing`, sin SQL, publicado en `main`)
+
+Contacto de la landing actualizado: correos ventas@gruposalper.com y salperdeportes@hotmail.com; tel. principal 8712429365 (WhatsApp), tienda 8712508358.
+
+- `src/public-site/content.js`: `TEL_PRINCIPAL`, `TEL_TIENDA`, `CORREO_VENTAS`, `CORREO_DEPORTES`. `WHATSAPP_VENTAS` sale
+  de `TEL_PRINCIPAL` (todos los botones de WhatsApp). `CONTACTO.personas` se reemplazó por `CONTACTO.telefonos`
+  (etiqueta + número) y `CONTACTO.correos`. Ya no aparecen Armando, su número ni los correos @salperdeportes.com.
+- JSON-LD: la empresa usa el principal; la tienda, 8712508358.
+- PDF de descarga (`public/docs/`): contacto cambiado en Perfil pág. 9 (solo principal + ventas@) y Catálogo págs. 1 y 17
+  (los dos teléfonos y los dos correos). Las páginas del catálogo son imágenes. Se editaron los PDF, no los originales de
+  diseño: si se vuelven a exportar, hay que cambiar el contacto también ahí.
+- Celular: las opciones largas del formulario de cotización (`.ps-chip--check`) ya se parten en renglones; antes
+  ensanchaban la página 18 px en 375 px.

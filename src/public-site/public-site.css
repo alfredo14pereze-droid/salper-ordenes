@@ -1647,6 +1647,9 @@ body {
 }
 .ps-chip--check {
   position: relative;
+  flex: 0 1 auto; /* nombres largos: en celular se parten en dos renglones */
+  max-width: 100%;
+  line-height: 1.3;
   cursor: pointer;
   font-weight: 500 !important;
   color: var(--ps-texto) !important;

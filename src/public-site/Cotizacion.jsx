@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { Icono, IconoWhatsApp } from './Iconos'
 import { PRODUCTOS } from './catalogo'
-import { COTIZACION, SECTORES, linkWhatsApp } from './content'
+import { CONTACTO, COTIZACION, SECTORES, linkWhatsApp } from './content'
 
 const OTRO = 'Otro'
 const VACIO = {
@@ -118,7 +118,7 @@ export default function Cotizacion() {
           <p>
             ¿Prefieres hablar directo?{' '}
             <a href={linkWhatsApp()} target="_blank" rel="noopener noreferrer" className="ps-enlace">
-              Escríbenos por WhatsApp
+              {CONTACTO.botonWhatsApp}
             </a>
           </p>
         </div>

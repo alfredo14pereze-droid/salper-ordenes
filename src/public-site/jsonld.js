@@ -3,7 +3,7 @@
 // content.js (sin duplicar direcciones ni horarios).
 // Solo Organization + la tienda (SportingGoodsStore). La planta NO se marca
 // como LocalBusiness a propósito: no es punto de venta.
-import { TIENDA, CONTACTO, REDES, hayDato } from './content.js'
+import { TIENDA, TEL_PRINCIPAL, REDES, hayDato } from './content.js'
 
 const SITIO = 'https://www.salperdeportes.com'
 const DIAS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
@@ -20,7 +20,7 @@ export function jsonLd() {
     url: `${SITIO}/`,
     logo: `${SITIO}/img/sitio/logo-azul.png`,
     foundingDate: '1970',
-    telephone: tel(CONTACTO.personas.find((p) => p.nombre === 'General')?.telefono || TIENDA.telefono),
+    telephone: tel(TEL_PRINCIPAL),
     ...(redes.length ? { sameAs: redes } : {}),
   }
   const tienda = {

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { NAV, CONTACTO, REDES, linkWhatsApp, HERO, CORREO_VENTAS, PLANTA, TIENDA, hayDato } from './content'
+import { NAV, CONTACTO, REDES, linkWhatsApp, HERO, telConLada, PLANTA, TIENDA, hayDato } from './content'
 import { direccionTienda, horaBonita } from './comun'
 import { Icono, IconoWhatsApp, IconoRed } from './Iconos'
 
@@ -156,22 +156,21 @@ export function Footer() {
         <div>
           <h2 className="ps-footer__titulo">{CONTACTO.titulo}</h2>
           <ul className="ps-footer__personas">
-            {CONTACTO.personas.map((p) => (
-              <li key={p.correo}>
-                <strong>{p.nombre}</strong>
-                <a href={`tel:+52${p.telefono.replace(/\D/g, '')}`}>
-                  <Icono nombre="telefono" size={16} /> {p.telefono}
-                </a>
-                <a href={`mailto:${p.correo}`}>
-                  <Icono nombre="correo" size={16} /> {p.correo}
+            {CONTACTO.telefonos.map((t) => (
+              <li key={t.numero}>
+                <strong>{t.etiqueta}</strong>
+                <a href={`tel:+${telConLada(t.numero)}`}>
+                  <Icono nombre="telefono" size={16} /> {t.numero}
                 </a>
               </li>
             ))}
             <li>
-              <strong>Cotizaciones</strong>
-              <a href={`mailto:${CORREO_VENTAS}`}>
-                <Icono nombre="correo" size={16} /> {CORREO_VENTAS}
-              </a>
+              <strong>Correos</strong>
+              {CONTACTO.correos.map((correo) => (
+                <a key={correo} href={`mailto:${correo}`}>
+                  <Icono nombre="correo" size={16} /> {correo}
+                </a>
+              ))}
             </li>
           </ul>
         </div>
@@ -230,7 +229,7 @@ export function BotonWhatsAppFlotante() {
       className="ps-wa-flotante"
       target="_blank"
       rel="noopener noreferrer"
-      aria-label="Escríbenos por WhatsApp"
+      aria-label={CONTACTO.botonWhatsApp}
     >
       <IconoWhatsApp size={28} />
     </a>
