@@ -46,7 +46,7 @@ export function reporteExistencias({ seccionNombre, subtitulo, filas, modo, ubic
   }], { filtros: [['Prendas', subtitulo]] })
 }
 
-export function reporteConteos(conteos, nombresDe) {
+export function reporteConteos(conteos, nombresDe, filtros = []) {
   return crearReporte('Conteos físicos de inventario', [{
     titulo: 'Conteos',
     columnas: ['Fecha', 'Sección', 'Ubicación', 'Lo creó', 'Estado', 'Confirmado el'],
@@ -54,7 +54,7 @@ export function reporteConteos(conteos, nombresDe) {
       const { seccion, ubicacion } = nombresDe(c)
       return [fechaCelda(c.creado_en), seccion, ubicacion, c.creado_por_nombre || '', c.confirmado_en ? 'Confirmado' : 'Pendiente de capturar', fechaCelda(c.confirmado_en)]
     }),
-  }])
+  }], { filtros })
 }
 
 export function reporteConteo(conteo, lineas, { seccion, ubicacion }) {
@@ -95,12 +95,12 @@ export function reporteMovimientosInventario(filas, { tipo, filtros }) {
   })
 }
 
-export function reporteTelas(inventario) {
+export function reporteTelas(inventario, filtros = []) {
   return crearReporte('Inventario de tela', [{
     titulo: 'Inventario de tela',
     columnas: ['Tela', 'Unidad', 'Inventario actual', 'Comprometido', 'Disponible'],
     filas: inventario.map((t) => [t.nombre, t.unidad || '', numeroCelda(t.inventario_actual), numeroCelda(t.comprometido), numeroCelda(t.disponible)]),
-  }])
+  }], { filtros })
 }
 
 // --- Producción (catálogos) ---
@@ -289,17 +289,17 @@ export function reporteOrdenesPasadas(ordenes, { tipo, filtros }) {
   }], { filtros })
 }
 
-export function reporteControlRapido(ordenes, estado) {
+export function reporteControlRapido(ordenes, estado, filtros = []) {
   return crearReporte('Control rápido de órdenes', [{
     titulo: 'Órdenes',
     columnas: ['Folio', 'Cliente', 'Estado'],
     filas: ordenes.map((o) => [o.order_number, o.client_name, estado(o)]),
-  }])
+  }], { filtros })
 }
 
 // --- Pedidos ---
 
-export function reportePedidosColegio(colegios, pedidosDe) {
+export function reportePedidosColegio(colegios, pedidosDe, filtros = []) {
   const pesos = (v) => Math.round(v * 100) / 100
   const filas = colegios.flatMap((c) => pedidosDe(c.id).map((p) => {
     const abonos = pesos(suma(p.colegio_pedido_abonos || [], (a) => a.monto))
@@ -321,7 +321,7 @@ export function reportePedidosColegio(colegios, pedidosDe) {
         colegio, p.folio, p.cliente_nombre, p.cliente_referencia || '', fechaCelda(p.fecha_pedido), numeroCelda(p.subtotal), anticipo, abonos, saldo,
       ]),
     },
-  ])
+  ], { filtros })
 }
 
 export function reportePedidos(pedidos, filtros) {
@@ -336,12 +336,12 @@ export function reportePedidos(pedidos, filtros) {
   }], { filtros })
 }
 
-export function reportePedidosProveedor(pedidos, estado) {
+export function reportePedidosProveedor(pedidos, estado, filtros = []) {
   return crearReporte('Pedidos a Proveedor', [{
     titulo: 'Pedidos a Proveedor',
     columnas: ['Proveedor', 'Estado', 'Pidió', 'Fecha del pedido', 'Recibido'],
     filas: pedidos.map((p) => [p.proveedor, estado(p.estado), p.pedido_por, fechaCelda(p.fecha_pedido), fechaCelda(p.fecha_recepcion)]),
-  }])
+  }], { filtros })
 }
 
 // --- Revisión semanal de producción ---

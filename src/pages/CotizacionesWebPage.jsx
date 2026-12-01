@@ -1,3 +1,6 @@
+import BarraFiltros from '../components/common/BarraFiltros'
+import { useFiltrosUrl } from '../hooks/useFiltrosUrl'
+import { coincideNombre } from '../utils/buscarPorNombre'
 import ExportarBoton from '../components/common/ExportarBoton'
 import { reporteCotizacionesWeb } from '../utils/reportesPantallas'
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
@@ -30,7 +33,10 @@ function CotizacionesWeb() {
   const [filas, setFilas] = useState([])
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState(null)
-  const [filtro, setFiltro] = useState(TODAS)
+  const filtros = useFiltrosUrl(['q', 'estado'])
+  const { q } = filtros.valores
+  const filtro = filtros.valores.estado || TODAS
+  const setFiltro = (k) => filtros.poner({ estado: k === TODAS ? '' : k })
   const [abierta, setAbierta] = useState(null)
   const [guardando, setGuardando] = useState(null)
   const [errorAccion, setErrorAccion] = useState(null)
@@ -47,13 +53,14 @@ function CotizacionesWeb() {
     cargar()
   }, [cargar])
 
+  const buscadas = useMemo(() => filas.filter((f) => coincideNombre(q, f.nombre, f.empresa)), [filas, q])
   const cuenta = useMemo(() => {
-    const c = { [TODAS]: filas.length }
-    ESTADOS_COTIZACION_WEB.forEach((e) => (c[e.key] = filas.filter((f) => f.estado === e.key).length))
+    const c = { [TODAS]: buscadas.length }
+    ESTADOS_COTIZACION_WEB.forEach((e) => (c[e.key] = buscadas.filter((f) => f.estado === e.key).length))
     return c
-  }, [filas])
+  }, [buscadas])
 
-  const visibles = filtro === TODAS ? filas : filas.filter((f) => f.estado === filtro)
+  const visibles = filtro === TODAS ? buscadas : buscadas.filter((f) => f.estado === filtro)
 
   async function cambiar(fila, estado) {
     setGuardando(fila.id)
@@ -80,13 +87,14 @@ function CotizacionesWeb() {
             vacio={Boolean(error) || visibles.length === 0}
             obtenerReporte={() => {
               const etiqueta = (k) => ESTADOS_COTIZACION_WEB.find((e) => e.key === k)?.label || k
-              return reporteCotizacionesWeb(visibles, { estado: etiqueta, filtros: [['Estado', filtro !== TODAS && etiqueta(filtro)]] })
+              return reporteCotizacionesWeb(visibles, { estado: etiqueta, filtros: [['Búsqueda', q.trim()], ['Estado', filtro !== TODAS && etiqueta(filtro)]] })
             }}
           />
         </div>
       </div>
       <p className="cotweb__ayuda">Solicitudes del formulario de cotización de salperdeportes.com.</p>
 
+      <BarraFiltros filtros={filtros} placeholder="Buscar nombre o empresa…" mostrando={visibles.length} total={filas.length} />
       <div className="cotweb__filtros" role="tablist" aria-label="Filtrar por estado">
         {[{ key: TODAS, label: 'Todas' }, ...ESTADOS_COTIZACION_WEB].map((e) => (
           <button
@@ -108,7 +116,7 @@ function CotizacionesWeb() {
       ) : error ? (
         <ErrorState error={error} onRetry={cargar} />
       ) : visibles.length === 0 ? (
-        <EmptyState>{filas.length === 0 ? 'Todavía no llegan cotizaciones de la página.' : 'No hay cotizaciones con este estado.'}</EmptyState>
+        <EmptyState>{filas.length === 0 ? 'Todavía no llegan cotizaciones de la página.' : 'No hay cotizaciones con estos filtros.'}</EmptyState>
       ) : (
         <div className="cotweb__tabla-wrap">
           <table className="simple-table cotweb__tabla">

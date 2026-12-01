@@ -1,3 +1,6 @@
+import BarraFiltros from '../components/common/BarraFiltros'
+import { useFiltrosUrl } from '../hooks/useFiltrosUrl'
+import { coincideNombre } from '../utils/buscarPorNombre'
 import ExportarBoton from '../components/common/ExportarBoton'
 import { reporteTareasPorPersona } from '../utils/reportesPantallas'
 import { useCallback, useEffect, useMemo, useState } from 'react'
@@ -48,7 +51,10 @@ function TareasContent() {
   const [error, setError] = useState(null)
   const [actionError, setActionError] = useState(null)
   const [ocupada, setOcupada] = useState(null)
-  const [vista, setVista] = useState('pendientes') // pendientes | hechas
+  const filtros = useFiltrosUrl(['q', 'estado', 'vencidas'])
+  const { q } = filtros.valores
+  const vista = filtros.valores.estado === 'hechas' ? 'hechas' : 'pendientes'
+  const setVista = (v) => filtros.poner({ estado: v === 'hechas' ? v : '', ...(v === 'hechas' ? { vencidas: '' } : {}) })
 
   const cargar = useCallback(async () => {
     setError(null)
@@ -131,9 +137,11 @@ function TareasContent() {
   const verResumen = enAsignadas && puedeFiltrar
   const resumenX = verResumen && persona ? resumenDePersona(datos.tareas, porTarea, persona, hoy) : null
   const tablaPersonas = verResumen && !persona ? resumenPorPersona(datos.tareas, porTarea, personas, hoy) : null
-  const base = enAsignadas ? asignadas : mias
+  const baseTodas = enAsignadas ? asignadas : mias
+  const soloVencidas = vista === 'pendientes' && Boolean(filtros.valores.vencidas)
+  const base = baseTodas.filter((f) => coincideNombre(q, f.t.titulo, f.t.descripcion, f.t.creado_por_nombre))
   const ordenar = (l) => ordenarTareas(l.map((f) => f.t), hoy).map((t) => l.find((f) => f.t.id === t.id))
-  const pendientes = ordenar(base.filter((f) => !f.hecha))
+  const pendientes = ordenar(base.filter((f) => !f.hecha && (!soloVencidas || vencida(f.t, false, hoy))))
   const hechas = base.filter((f) => f.hecha)
   const visibles = vista === 'pendientes' ? pendientes : hechas
 
@@ -256,6 +264,18 @@ function TareasContent() {
         </div>
       )}
 
+      <BarraFiltros
+        filtros={filtros}
+        placeholder="Buscar en las tareas…"
+        mostrando={visibles.length}
+        total={baseTodas.filter((f) => f.hecha === (vista === 'hechas')).length}
+      >
+        {vista === 'pendientes' && (
+          <label className="barra-filtros__check">
+            <input type="checkbox" checked={soloVencidas} onChange={(e) => filtros.poner({ vencidas: e.target.checked })} /> Solo vencidas
+          </label>
+        )}
+      </BarraFiltros>
       <div className="notas-filtros">
         <div className="notas-filtros__grupo">
           <button type="button" className={'chip' + (vista === 'pendientes' ? ' chip--active' : '')} onClick={() => setVista('pendientes')}>
@@ -271,7 +291,9 @@ function TareasContent() {
 
       {visibles.length === 0 ? (
         <EmptyState>
-          {vista === 'pendientes'
+          {q || soloVencidas
+            ? 'Ninguna tarea coincide con estos filtros.'
+            : vista === 'pendientes'
             ? enAsignadas
               ? persona
                 ? `${persona.nombre || 'Esta persona'} no tiene tareas pendientes.`

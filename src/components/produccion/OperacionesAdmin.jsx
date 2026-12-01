@@ -1,3 +1,6 @@
+import BarraFiltros from '../common/BarraFiltros'
+import { useFiltrosUrl } from '../../hooks/useFiltrosUrl'
+import { coincideNombre } from '../../utils/buscarPorNombre'
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
 import Modal from '../talleros/Modal'
 import PdfPreviewModal from '../pdf/PdfPreviewModal'
@@ -51,8 +54,10 @@ export default function OperacionesAdmin({ consulta = false }) {
   const soloLectura = consulta || esFabricaSoloLectura(role)
   const [ops, setOps] = useState([])
   const [error, setError] = useState(null)
-  const [fPrenda, setFPrenda] = useState('')
-  const [q, setQ] = useState('')
+  const filtros = useFiltrosUrl(['q', 'prenda', 'estado'])
+  const { q, prenda: fPrenda, estado: fEstado } = filtros.valores
+  const setFPrenda = (v) => filtros.poner({ prenda: v })
+  const setQ = (v) => filtros.poner({ q: v })
   const [verCentenas, setVerCentenas] = useState(false)
   const [alta, setAlta] = useState(null)
   const [edit, setEdit] = useState(null)
@@ -77,9 +82,10 @@ export default function OperacionesAdmin({ consulta = false }) {
   const prendas = useMemo(() => [...new Set(ops.map((o) => o.prenda))].sort(), [ops])
   const centenas = useMemo(() => resumenCentenas(ops), [ops])
   const filtradas = useMemo(() => {
-    const n = q.trim().toLowerCase()
-    return ops.filter((o) => (!fPrenda || o.prenda === fPrenda) && (!n || `${o.folio} ${o.operacion} ${o.parte}`.toLowerCase().includes(n)))
-  }, [ops, fPrenda, q])
+    return ops.filter((o) => (!fPrenda || o.prenda === fPrenda)
+      && (!fEstado || (fEstado === 'activa') === Boolean(o.activa))
+      && coincideNombre(q, o.folio, o.operacion, o.parte, o.prenda))
+  }, [ops, fPrenda, fEstado, q])
   const todasVisiblesMarcadas = filtradas.length > 0 && filtradas.every((o) => marcadas.has(o.folio))
   function marcar(folio) {
     setMarcadas((prev) => {
@@ -112,22 +118,17 @@ export default function OperacionesAdmin({ consulta = false }) {
 
   return (
     <div>
+      <BarraFiltros
+        filtros={filtros}
+        placeholder="Buscar folio, operación, parte o prenda…"
+        selects={[
+          { nombre: 'prenda', etiqueta: 'Prenda', todos: `Todas (${ops.length})`, opciones: prendas.map((p) => ({ valor: p, texto: `${p} (${ops.filter((o) => o.prenda === p).length})` })) },
+          { nombre: 'estado', etiqueta: 'Estado', opciones: [{ valor: 'activa', texto: 'Activas' }, { valor: 'inactiva', texto: 'Inactivas' }] },
+        ]}
+        mostrando={filtradas.length}
+        total={ops.length}
+      />
       <div className="revision__barra">
-        <label>
-          Prenda
-          <select className="input" value={fPrenda} onChange={(e) => setFPrenda(e.target.value)}>
-            <option value="">Todas ({ops.length})</option>
-            {prendas.map((p) => (
-              <option key={p} value={p}>
-                {p} ({ops.filter((o) => o.prenda === p).length})
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Buscar
-          <input className="input" placeholder="Folio u operación…" value={q} onChange={(e) => setQ(e.target.value)} />
-        </label>
         <div className="revision__acciones">
           {!consulta && (
             <button type="button" className="btn btn--ghost btn--small" onClick={() => setVerCentenas((v) => !v)}>
@@ -142,7 +143,7 @@ export default function OperacionesAdmin({ consulta = false }) {
             compacto
             nombreArchivo="Operaciones"
             vacio={!filtradas.length}
-            obtenerReporte={() => reporteOperaciones(filtradas, [['Prenda', fPrenda], ['Búsqueda', q.trim()]])}
+            obtenerReporte={() => reporteOperaciones(filtradas, [['Búsqueda', q.trim()], ['Prenda', fPrenda], ['Estado', fEstado && (fEstado === 'activa' ? 'Activas' : 'Inactivas')]])}
           />
           {canVerHojasImpresas(role) && (
             <button type="button" className={'btn btn--small ' + (verHojas ? 'btn--primary' : 'btn--secondary')} aria-pressed={verHojas} onClick={() => setVerHojas((v) => !v)}>
@@ -274,7 +275,7 @@ export default function OperacionesAdmin({ consulta = false }) {
 
       {alta && <AltaOperacion ops={ops} prendas={prendas} valores={alta} onClose={() => setAlta(null)} onDone={() => { setAlta(null); cargar() }} />}
       {edit && <EditarOperacion op={edit} onClose={() => setEdit(null)} onDone={() => { setEdit(null); cargar() }} />}
-      {imprimir && <ImprimirOperaciones ops={ops} visibles={filtradas} marcadas={marcadas} filtro={{ prenda: fPrenda, q }} onClose={() => setImprimir(false)} />}
+      {imprimir && <ImprimirOperaciones ops={ops} visibles={filtradas} marcadas={marcadas} filtro={{ prenda: fPrenda, q: q || fEstado }} onClose={() => setImprimir(false)} />}
     </div>
   )
 }

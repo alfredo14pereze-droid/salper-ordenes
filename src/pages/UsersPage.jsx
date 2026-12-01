@@ -1,3 +1,6 @@
+import BarraFiltros from '../components/common/BarraFiltros'
+import { useFiltrosUrl } from '../hooks/useFiltrosUrl'
+import { coincideNombre } from '../utils/buscarPorNombre'
 import { useCallback, useEffect, useState } from 'react'
 import { useProfiles } from '../hooks/useProfiles'
 import {
@@ -426,6 +429,11 @@ function UsersPageContent() {
     loadEmails()
   }, [loadEmails])
 
+  const filtros = useFiltrosUrl(['q', 'rol'])
+  const { q, rol } = filtros.valores
+  const visibles = profiles.filter((p) => (!rol || p.role === rol) && coincideNombre(q, p.full_name, emailsById[p.id]))
+  const rolesUsados = [...new Set(profiles.map((p) => p.role))].map((r) => ({ valor: r, texto: ROLE_LABELS[r] || r })).sort((a, b) => a.texto.localeCompare(b.texto, 'es'))
+
   function refreshAll() {
     refresh()
     loadEmails()
@@ -447,8 +455,16 @@ function UsersPageContent() {
 
       <NewUserForm onCreated={refreshAll} />
 
+      <BarraFiltros
+        filtros={filtros}
+        placeholder="Buscar nombre o correo…"
+        selects={[{ nombre: 'rol', etiqueta: 'Rol', opciones: rolesUsados }]}
+        mostrando={visibles.length}
+        total={profiles.length}
+      />
+      {profiles.length > 0 && visibles.length === 0 && <p className="pantone-hint">Ningún usuario coincide con estos filtros.</p>}
       <div className="user-list">
-        {profiles.map((p) => (
+        {visibles.map((p) => (
           <UserRow key={p.id} profile={p} email={emailsById[p.id]} currentUserId={user?.id} onUpdated={refreshAll} />
         ))}
       </div>

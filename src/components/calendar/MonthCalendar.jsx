@@ -33,7 +33,12 @@ function capitalize(text) {
 // margen de seguridad de 3 días hábiles sobre el estimado de fábrica
 // (ver computeCalendarWindow en utils/dates.js), para que la fecha
 // mostrada siempre esté sobrada, nunca justa.
-export default function MonthCalendar({ orders, typesByKey }) {
+// `mostrar` y `resalta` (opcionales) solo cambian lo que se pinta: los días
+// saturados siempre se calculan con TODAS las órdenes, para que filtrar no
+// haga parecer libre un día lleno.
+//   mostrar(order): si la orden sale.  resalta(order): si coincide con la
+//   búsqueda (las demás se atenúan); sin búsqueda, null.
+export default function MonthCalendar({ orders, typesByKey, mostrar = null, resalta = null }) {
   const navigate = useNavigate()
   const [monthCursor, setMonthCursor] = useState(() => startOfMonth(new Date()))
 
@@ -43,9 +48,10 @@ export default function MonthCalendar({ orders, typesByKey }) {
 
   const ordersWithWindow = useMemo(() => {
     return orders
+      .filter((order) => !mostrar || mostrar(order))
       .map((order) => ({ order, window: computeCalendarWindow(order) }))
       .filter(({ window }) => window)
-  }, [orders])
+  }, [orders, mostrar])
 
   const hasAnyThisMonth = useMemo(
     () => ordersWithWindow.some(({ window }) => days.some((day) => isWithinRange(day, window.start, window.end))),
@@ -130,7 +136,7 @@ export default function MonthCalendar({ orders, typesByKey }) {
                       <button
                         key={order.id}
                         type="button"
-                        className="month-calendar__event"
+                        className={'month-calendar__event' + (!resalta ? '' : resalta(order) ? ' month-calendar__event--coincide' : ' month-calendar__event--atenuada')}
                         style={{ background: status.color, color: status.textColor }}
                         title={`#${order.order_number} · ${order.client_name}${orderType ? ' · ' + orderType.label : ''} · Entrega: ${format(
                           window.end,

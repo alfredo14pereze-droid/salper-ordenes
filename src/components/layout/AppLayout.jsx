@@ -3,6 +3,7 @@ import { Navigate, NavLink, useLocation } from 'react-router-dom'
 import { cerrarSesion } from '../../lib/rutas'
 import ErrorBoundary from '../common/ErrorBoundary'
 import Logo from './Logo'
+import BuscadorGlobal from './BuscadorGlobal'
 import ChatWidget from '../chat/ChatWidget'
 import { useAuth } from '../../contexts/AuthContext'
 import { useEnterComoTab } from '../../hooks/useEnterComoTab'
@@ -212,6 +213,14 @@ export default function AppLayout({ children }) {
     { to: '/design', label: 'Sistema de diseño', show: canViewDesignSystem(role) },
   ]
 
+  // Buscador global: cada grupo, solo si el rol puede ver ese módulo. Las
+  // estaciones y el chofer usan otro shell y no lo llevan (ver abajo).
+  const gruposBuscador = [
+    'ordenes',
+    ...(canViewPedidosColegio(role) ? ['colegio'] : []),
+    ...(canViewPendientes(role) ? ['pendientes'] : []),
+  ]
+
   function closeSidebar() {
     setSidebarOpen(false)
   }
@@ -396,6 +405,7 @@ export default function AppLayout({ children }) {
       </aside>
 
       <main className="app-main">
+        {user && <BuscadorGlobal key={role} grupos={gruposBuscador} />}
         {viewAsRole && (
           <div className="view-as-banner">
             Viendo como <strong>{ROLE_LABELS[viewAsRole] || viewAsRole}</strong> — así es como se ve el sistema para ese rol.

@@ -1,3 +1,7 @@
+import BarraFiltros from '../components/common/BarraFiltros'
+import { useFiltrosUrl } from '../hooks/useFiltrosUrl'
+import { coincideNombre } from '../utils/buscarPorNombre'
+import { enRango, textoRango } from '../utils/filtrosUrl'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Modal from '../components/talleros/Modal'
@@ -129,6 +133,13 @@ function InventarioConteosContent() {
     return (id) => map.get(id) || '—'
   }, [ubicaciones])
 
+  const filtros = useFiltrosUrl(['q', 'almacen', 'estado', 'desde', 'hasta'])
+  const { q, almacen, estado, desde, hasta } = filtros.valores
+  const visibles = conteos.filter((c) => (!almacen || c.ubicacion_id === almacen)
+    && (!estado || (estado === 'confirmado') === Boolean(c.confirmado_en))
+    && enRango(c.creado_en, desde, hasta)
+    && coincideNombre(q, seccionNombre(c.seccion_id), ubicacionNombre(c.ubicacion_id), c.creado_por_nombre))
+
   async function handleCreated(conteo) {
     setShowNuevo(false)
     refresh()
@@ -173,8 +184,13 @@ function InventarioConteosContent() {
             compacto
             nombreArchivo="Conteos de inventario"
             cargando={loading || loadingCatalogos}
-            vacio={conteos.length === 0}
-            obtenerReporte={() => reporteConteos(conteos, nombresDe)}
+            vacio={visibles.length === 0}
+            obtenerReporte={() => reporteConteos(visibles, nombresDe, [
+              ['Búsqueda', q.trim()],
+              ['Almacén', almacen && ubicacionNombre(almacen)],
+              ['Estado', estado && (estado === 'confirmado' ? 'Confirmado' : 'Pendiente de capturar')],
+              ['Fechas', textoRango(desde, hasta)],
+            ])}
           />
           <Link to="/inventario" className="btn btn--ghost btn--small">
             ← Inventario
@@ -187,12 +203,24 @@ function InventarioConteosContent() {
         </div>
       </div>
 
+      <BarraFiltros
+        filtros={filtros}
+        placeholder="Buscar sección, almacén o quién lo creó…"
+        selects={[
+          { nombre: 'almacen', etiqueta: 'Almacén', opciones: ubicaciones.map((u) => ({ valor: u.id, texto: u.nombre })) },
+          { nombre: 'estado', etiqueta: 'Estado', opciones: [{ valor: 'pendiente', texto: 'Pendiente de capturar' }, { valor: 'confirmado', texto: 'Confirmado' }] },
+        ]}
+        fechas={{ desde: 'desde', hasta: 'hasta' }}
+        mostrando={visibles.length}
+        total={conteos.length}
+      />
       {loading && <Loading label="Cargando conteos…" />}
       {error && <ErrorState error={error} onRetry={refresh} />}
       {!loading && !error && conteos.length === 0 && <EmptyState>No hay conteos todavía.</EmptyState>}
-      {!loading && !error && conteos.length > 0 && (
+      {!loading && !error && conteos.length > 0 && visibles.length === 0 && <EmptyState>Ningún conteo coincide con estos filtros.</EmptyState>}
+      {!loading && !error && visibles.length > 0 && (
         <div className="document-list">
-          {conteos.map((c) => (
+          {visibles.map((c) => (
             <div key={c.id} className="document-row">
               <div>
                 <span className="document-row__label">

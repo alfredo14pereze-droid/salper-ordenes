@@ -1,7 +1,10 @@
+import BarraFiltros from '../components/common/BarraFiltros'
+import { useFiltrosUrl } from '../hooks/useFiltrosUrl'
+import { enRango, textoRango } from '../utils/filtrosUrl'
 import ExportarBoton from '../components/common/ExportarBoton'
 import { reporteOrdenesPasadas } from '../utils/reportesPantallas'
 import { coincideBusquedaOrden } from '../utils/ordenesBusqueda'
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { useOrders } from '../hooks/useOrders'
 import { useOrderTypes } from '../hooks/useOrderTypes'
 import OrderCard from '../components/orders/OrderCard'
@@ -15,23 +18,31 @@ import AyudaModulo from '../components/common/AyudaModulo'
 // ven.
 export default function PastOrdersPage() {
   const { orders, loading, error, refresh } = useOrders()
-  const { typesByKey, orderTypes } = useOrderTypes()
-  const [typeFilter, setTypeFilter] = useState('')
-  const [search, setSearch] = useState('')
+  const { typesByKey } = useOrderTypes()
+  const filtros = useFiltrosUrl(['q', 'tipo', 'cliente', 'desde', 'hasta'])
+  const { q, tipo, cliente, desde, hasta } = filtros.valores
 
   const pastOrders = useMemo(() => orders.filter((o) => o.status === 'completado'), [orders])
 
-  const filteredOrders = useMemo(() => {
-    return pastOrders
-      .filter((order) => {
-        if (typeFilter && order.order_type_key !== typeFilter) return false
-        if (search.trim()) {
-          if (!coincideBusquedaOrden(order, search)) return false
-        }
-        return true
-      })
-      .sort((a, b) => new Date(b.updated_at) - new Date(a.updated_at))
-  }, [pastOrders, typeFilter, search])
+  const filteredOrders = useMemo(
+    () => pastOrders
+      .filter((o) => (!tipo || o.order_type_key === tipo)
+        && (!cliente || (o.client_name || '').trim() === cliente)
+        && enRango(o.requested_delivery_date, desde, hasta)
+        && coincideBusquedaOrden(o, q, (o.items || []).map((i) => i.garment)))
+      .sort((a, b) => new Date(b.updated_at) - new Date(a.updated_at)),
+    [pastOrders, q, tipo, cliente, desde, hasta]
+  )
+  // Las opciones salen de las órdenes que hay, no del catálogo: un tipo ya
+  // desactivado también tiene órdenes pasadas.
+  const opciones = useMemo(() => {
+    const unicos = (f) => [...new Set(pastOrders.map(f).filter(Boolean))]
+    const porTexto = (a, b) => a.texto.localeCompare(b.texto, 'es')
+    return {
+      tipos: unicos((o) => o.order_type_key).map((k) => ({ valor: k, texto: typesByKey[k]?.label || k })).sort(porTexto),
+      clientes: unicos((o) => (o.client_name || '').trim()).map((n) => ({ valor: n, texto: n })).sort(porTexto),
+    }
+  }, [pastOrders, typesByKey])
 
   if (loading) return <Loading label="Cargando órdenes pasadas…" />
   if (error) return <ErrorState error={error} onRetry={refresh} />
@@ -41,48 +52,35 @@ export default function PastOrdersPage() {
       <div className="section-header">
         <h2 className="section-title">Órdenes pasadas <AyudaModulo id="ordenes-pasadas" /></h2>
         <div className="acciones-titulo">
-          <span className="section-count">{filteredOrders.length} de {pastOrders.length}</span>
           <ExportarBoton
             compacto
             nombreArchivo="Órdenes pasadas"
             vacio={filteredOrders.length === 0}
             obtenerReporte={() => reporteOrdenesPasadas(filteredOrders, {
               tipo: (k) => typesByKey[k]?.label || k,
-              filtros: [['Tipo', typeFilter && (typesByKey[typeFilter]?.label || typeFilter)], ['Búsqueda', search.trim()]],
+              filtros: [
+                ['Búsqueda', q.trim()],
+                ['Tipo', tipo && (typesByKey[tipo]?.label || tipo)],
+                ['Cliente', cliente],
+                ['Entrega', textoRango(desde, hasta)],
+              ],
             })}
           />
         </div>
       </div>
       <p className="page-subtitle">Órdenes ya entregadas — se archivan aquí, nunca se borran.</p>
 
-      <div className="order-filters">
-        <div className="order-filters__group">
-          <span className="order-filters__label">Tipo</span>
-          <div className="order-filters__chips">
-            {orderTypes.map((type) => (
-              <button
-                key={type.key}
-                type="button"
-                className={'chip' + (typeFilter === type.key ? ' chip--active' : '')}
-                onClick={() => setTypeFilter((current) => (current === type.key ? '' : type.key))}
-              >
-                {type.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="order-filters__group">
-          <span className="order-filters__label">Buscar</span>
-          <input
-            type="text"
-            className="input"
-            placeholder="Número de orden, folio externo o cliente…"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-        </div>
-      </div>
+      <BarraFiltros
+        filtros={filtros}
+        placeholder="Buscar folio, cliente o prenda…"
+        selects={[
+          { nombre: 'tipo', etiqueta: 'Tipo', opciones: opciones.tipos },
+          { nombre: 'cliente', etiqueta: 'Cliente', opciones: opciones.clientes },
+        ]}
+        fechas={{ desde: 'desde', hasta: 'hasta', etiqueta: 'Entrega' }}
+        mostrando={filteredOrders.length}
+        total={pastOrders.length}
+      />
 
       {filteredOrders.length === 0 ? (
         <EmptyState>

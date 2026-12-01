@@ -96,6 +96,12 @@ export default function AyudaModulo({ id }) {
                   {ayuda.pasos.map((p, i) => <li key={i}>{p}</li>)}
                 </ol>
               </section>
+              {ayuda.buscar && (
+                <section>
+                  <h3>Buscar y descargar</h3>
+                  <p>{ayuda.buscar}</p>
+                </section>
+              )}
               {tips.length > 0 && (
                 <section>
                   <h3>Tips</h3>

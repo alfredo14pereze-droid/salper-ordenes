@@ -1,3 +1,6 @@
+import BarraFiltros from '../components/common/BarraFiltros'
+import { useFiltrosUrl } from '../hooks/useFiltrosUrl'
+import { coincideNombre } from '../utils/buscarPorNombre'
 import ExportarBoton from '../components/common/ExportarBoton'
 import { reportePedidosProveedor } from '../utils/reportesPantallas'
 import { Link } from 'react-router-dom'
@@ -23,6 +26,12 @@ function PedidosTiendaList() {
   const { role } = useAuth()
   const { pedidos, loading, error, refresh } = usePedidosTienda()
 
+  const filtros = useFiltrosUrl(['q', 'estado'])
+  const { q, estado } = filtros.valores
+  const etiquetaEstado = (k) => PEDIDO_TIENDA_ESTADOS.find((e) => e.key === k)?.label || k
+  const visibles = pedidos.filter((p) => (!estado || p.estado === estado)
+    && coincideNombre(q, p.proveedor, p.pedido_por, ...(p.pedidos_tienda_articulos || []).map((a) => a.nombre_articulo)))
+
   if (loading) return <Loading label="Cargando pedidos…" />
   if (error) return <ErrorState error={error} onRetry={refresh} />
 
@@ -31,12 +40,11 @@ function PedidosTiendaList() {
       <div className="section-header">
         <h2 className="section-title">Pedidos a Proveedor</h2>
         <div className="acciones-titulo">
-          <span className="section-count">{pedidos.length}</span>
           <ExportarBoton
             compacto
             nombreArchivo="Pedidos a Proveedor"
-            vacio={pedidos.length === 0}
-            obtenerReporte={() => reportePedidosProveedor(pedidos, (k) => PEDIDO_TIENDA_ESTADOS.find((e) => e.key === k)?.label || k)}
+            vacio={visibles.length === 0}
+            obtenerReporte={() => reportePedidosProveedor(visibles, etiquetaEstado, [['Búsqueda', q.trim()], ['Estado', estado && etiquetaEstado(estado)]])}
           />
         </div>
       </div>
@@ -50,11 +58,20 @@ function PedidosTiendaList() {
         </Link>
       )}
 
+      <BarraFiltros
+        filtros={filtros}
+        placeholder="Buscar proveedor o artículo…"
+        selects={[{ nombre: 'estado', etiqueta: 'Estado', opciones: PEDIDO_TIENDA_ESTADOS.map((e) => ({ valor: e.key, texto: e.label })) }]}
+        mostrando={visibles.length}
+        total={pedidos.length}
+      />
+      {pedidos.length > 0 && visibles.length === 0 && <EmptyState>Ningún pedido coincide con estos filtros.</EmptyState>}
+
       {pedidos.length === 0 ? (
         <EmptyState>Todavía no hay pedidos a proveedor registrados.</EmptyState>
       ) : (
         <div className="order-grid" style={{ marginTop: 16 }}>
-          {pedidos.map((pedido) => (
+          {visibles.map((pedido) => (
             <PedidoTiendaCard key={pedido.id} pedido={pedido} />
           ))}
         </div>

@@ -1,3 +1,6 @@
+import BarraFiltros from '../components/common/BarraFiltros'
+import { useFiltrosUrl } from '../hooks/useFiltrosUrl'
+import { coincideNombre } from '../utils/buscarPorNombre'
 import { useCallback, useEffect, useState } from 'react'
 import RequireRole from '../components/common/RequireRole'
 import { useAuth } from '../contexts/AuthContext'
@@ -155,6 +158,11 @@ function InventarioTelaContent() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
 
+  const filtros = useFiltrosUrl(['q', 'disp'])
+  const { q, disp } = filtros.valores
+  const visibles = inventario.filter((t) => coincideNombre(q, t.nombre)
+    && (!disp || (disp === 'falta' ? Number(t.disponible) < 0 : Number(t.disponible) > 0)))
+
   const load = useCallback(async () => {
     const [telasRes, invRes] = await Promise.all([fetchTelas(), fetchInventarioTelas()])
     if (telasRes.error || invRes.error) {
@@ -187,11 +195,20 @@ function InventarioTelaContent() {
       <div className="card" style={{ marginTop: 16 }}>
         <div className="section-header">
           <h3 className="section-title section-title--small">Inventario actual</h3>
-          <ExportarBoton compacto nombreArchivo="Inventario de tela" cargando={loading} vacio={Boolean(error) || inventario.length === 0} obtenerReporte={() => reporteTelas(inventario)} />
+          <ExportarBoton compacto nombreArchivo="Inventario de tela" cargando={loading} vacio={Boolean(error) || visibles.length === 0} obtenerReporte={() => reporteTelas(visibles, [['Búsqueda', q.trim()], ['Disponible', disp && (disp === 'falta' ? 'Falta tela' : 'Con tela disponible')]])} />
         </div>
         {loading && <Loading label="Cargando…" />}
         {error && <ErrorState error={error} onRetry={load} />}
         {!loading && !error && inventario.length === 0 && <p className="page-subtitle">No hay telas en el catálogo todavía.</p>}
+        {!loading && !error && inventario.length > 0 && (
+          <BarraFiltros
+            filtros={filtros}
+            placeholder="Buscar tela…"
+            selects={[{ nombre: 'disp', etiqueta: 'Disponible', todos: 'Todas', opciones: [{ valor: 'falta', texto: 'Falta tela' }, { valor: 'hay', texto: 'Con tela disponible' }] }]}
+            mostrando={visibles.length}
+            total={inventario.length}
+          />
+        )}
         {!loading && !error && inventario.length > 0 && (
           <div className="revision__tabla-wrap">
             <table className="simple-table">
@@ -205,7 +222,7 @@ function InventarioTelaContent() {
                 </tr>
               </thead>
               <tbody>
-                {inventario.map((t) => (
+                {visibles.map((t) => (
                   <tr key={t.tela_id}>
                     <td>{t.nombre}</td>
                     <td>{t.unidad || '—'}</td>

@@ -1,11 +1,15 @@
+import BarraFiltros from '../components/common/BarraFiltros'
+import { useFiltrosUrl } from '../hooks/useFiltrosUrl'
+import { useOrderTypes } from '../hooks/useOrderTypes'
+import { coincideBusquedaOrden } from '../utils/ordenesBusqueda'
 import ExportarBoton from '../components/common/ExportarBoton'
 import { reporteControlRapido } from '../utils/reportesPantallas'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { fetchAllOrdersForControl, fetchAllOrdenEtapas, subscribeToOrderChanges } from '../services/ordersService'
 import { getStatus } from '../utils/status'
 import { ETAPA_LABELS } from '../lib/constants'
-import { Loading, ErrorState } from '../components/common/States'
+import { Loading, ErrorState, EmptyState } from '../components/common/States'
 import AyudaModulo from '../components/common/AyudaModulo'
 
 // "Control rápido de órdenes" (V24, tarea 9 de Roles y permisos): tabla de
@@ -33,6 +37,29 @@ export default function ControlRapidoPage() {
   const [etapasPorOrden, setEtapasPorOrden] = useState({})
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+
+  const { typesByKey } = useOrderTypes()
+  const filtros = useFiltrosUrl(['q', 'estado', 'tipo', 'eliminada'])
+  const { q, estado: fEstado, tipo, eliminada } = filtros.valores
+
+  // El estado que se ve combina etapas activas y estado de la orden, así que
+  // el filtro usa ese mismo texto.
+  const conEstado = useMemo(() => orders.map((o) => ({ o, estado: estadoParaOrden(o, etapasPorOrden) })), [orders, etapasPorOrden])
+  const visibles = useMemo(
+    () => conEstado.filter(({ o, estado }) => (!fEstado || estado.label === fEstado)
+      && (!tipo || o.order_type_key === tipo)
+      && (!eliminada || (eliminada === 'si') === Boolean(o.eliminada_en))
+      && coincideBusquedaOrden(o, q)),
+    [conEstado, q, fEstado, tipo, eliminada]
+  )
+  const opciones = useMemo(() => {
+    const unicos = (lista) => [...new Set(lista.filter(Boolean))]
+    const porTexto = (a, b) => a.texto.localeCompare(b.texto, 'es')
+    return {
+      estados: unicos(conEstado.map((x) => x.estado.label)).map((e) => ({ valor: e, texto: e })).sort(porTexto),
+      tipos: unicos(orders.map((o) => o.order_type_key)).map((k) => ({ valor: k, texto: typesByKey[k]?.label || k })).sort(porTexto),
+    }
+  }, [conEstado, orders, typesByKey])
 
   const load = useCallback(async () => {
     const [{ data: ordersData, error: ordersError }, { data: etapasData, error: etapasError }] = await Promise.all([
@@ -74,12 +101,30 @@ export default function ControlRapidoPage() {
         <ExportarBoton
           compacto
           nombreArchivo="Control rápido"
-          vacio={orders.length === 0}
-          obtenerReporte={() => reporteControlRapido(orders, (o) => estadoParaOrden(o, etapasPorOrden).label)}
+          vacio={visibles.length === 0}
+          obtenerReporte={() => reporteControlRapido(visibles.map((x) => x.o), (o) => estadoParaOrden(o, etapasPorOrden).label, [
+            ['Búsqueda', q.trim()],
+            ['Estado', fEstado],
+            ['Tipo', tipo && (typesByKey[tipo]?.label || tipo)],
+            ['Eliminadas', eliminada && (eliminada === 'si' ? 'Solo eliminadas' : 'Sin eliminadas')],
+          ])}
         />
       </div>
       <p className="page-subtitle">Folio, cliente y estado de todas las órdenes — incluidas las eliminadas.</p>
 
+      <BarraFiltros
+        filtros={filtros}
+        placeholder="Buscar folio o cliente…"
+        selects={[
+          { nombre: 'estado', etiqueta: 'Estado', opciones: opciones.estados },
+          { nombre: 'tipo', etiqueta: 'Tipo', opciones: opciones.tipos },
+          { nombre: 'eliminada', etiqueta: 'Eliminadas', todos: 'Con eliminadas', opciones: [{ valor: 'no', texto: 'Sin eliminadas' }, { valor: 'si', texto: 'Solo eliminadas' }] },
+        ]}
+        mostrando={visibles.length}
+        total={orders.length}
+      />
+
+      {visibles.length === 0 && <EmptyState>Ninguna orden coincide con estos filtros.</EmptyState>}
       <div style={{ overflowX: 'auto' }}>
         <table className="simple-table">
           <thead>
@@ -90,8 +135,7 @@ export default function ControlRapidoPage() {
             </tr>
           </thead>
           <tbody>
-            {orders.map((o) => {
-              const estado = estadoParaOrden(o, etapasPorOrden)
+            {visibles.map(({ o, estado }) => {
               return (
                 <tr key={o.id}>
                   <td>

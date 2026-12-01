@@ -9016,3 +9016,73 @@ Contacto de la landing actualizado: correos ventas@gruposalper.com y salperdepor
   diseño: si se vuelven a exportar, hay que cambiar el contacto también ahí.
 - Celular: las opciones largas del formulario de cotización (`.ps-chip--check`) ya se parten en renglones; antes
   ensanchaban la página 18 px en 375 px.
+
+## 2026-12-01 — Filtros de búsqueda, estadísticas desplegables y exportar a Excel/PDF (rama `filtros-y-exportar`, sin SQL, SIN subir)
+
+Pedido de Alfredo en 4 fases. Todo es frontend: no hay migraciones, RPC ni cambios en `supabase/` o `api/`. La rama sale de `main`
+a576ba6 (worktree `~/salper-ordenes-filtros`). Commits: A 4c59e67, B efc65da + 39ffc16, C 05c80c4, y D (el que agrega esta nota).
+
+### Piezas compartidas (usarlas en todo módulo nuevo)
+- **Reporte** (`utils/reporte.js`): `{ titulo, subtitulo, generado, kpis?, secciones: [{ titulo, columnas, filas }] }`. De ahí salen el
+  Excel y el PDF. Los números van como Number y las fechas como Date (`fechaCelda`, `numeroCelda`, `crearReporte`, `textoFiltros`).
+  Se exporta **lo que se ve**: filas filtradas y los filtros en `subtitulo` (en Excel, hoja "Filtros"). Los kpis solos no cuentan
+  como datos (`reporteVacio`).
+- **Excel** (`utils/xlsxEscritor.js`): .xlsx sin dependencias (ZIP sin comprimir + CRC32), pareja de `xlsxLector.js`. Nunca escribe
+  fórmulas. **Sin "lookbehind" en expresiones regulares**: en iOS anterior a 16.4 es error de sintaxis y la app no abre.
+- **PDF genérico** (`components/pdf/ReporteTablaPdf.jsx`, `utils/reportePdf.js`): solo para resúmenes sin PDF propio, siempre con
+  vista previa; horizontal si una tabla pasa de 6 columnas. `tramosPdf` parte en `<Page>` de 300 filas: el tiempo de @react-pdf crece
+  al cuadrado (2,000 filas: 20 s → 4.5 s). `textoPdf` quita lo que Helvetica no tiene (−, ✓, emojis).
+- **`ExportarBoton`**: `obtenerReporte` se llama al tocar; `vacio`, `cargando`, `compacto`, `soloExcel` (cuando ya hay PDF propio).
+- **`SeccionDesplegable` + `useDesplegables` + `IndiceSecciones`**: se recuerda en `salper:desplegables:<pantalla>`; abre la primera.
+  Lo cerrado no se renderiza; para que tampoco se calcule, el contenido va como función.
+- **`BarraFiltros` + `useFiltrosUrl`**: filtros en la URL (escribe 250 ms después porque Safari truena con más de 100 cambios en 30 s;
+  no toca los demás parámetros). `enRango` compara por día local e incluye los extremos. Lo que "Limpiar filtros" no debe
+  borrar (bandeja de Pendientes, semana de Revisión) va en otro `useFiltrosUrl`.
+- **Búsqueda**: `coincideNombre` (sin acentos), `coincideFolio` (folio con o sin guion) y `coincideBusquedaOrden`, que ahora también
+  ignora acentos y el orden de las palabras en Dashboard, estaciones y Sublimado.
+- **Reportes de cada pantalla**: `utils/reportesEstadisticas.js` y `utils/reportesPantallas.js`, con una prueba por cada uno. **Llevan solo
+  columnas que su pantalla ya muestra**; el botón va dentro de la pantalla o tabla que ya limita el acceso.
+
+### Qué quedó en cada pantalla
+- **Desplegables + Excel/PDF por sección y "Descargar todo":** Estadísticas (con filtros de tipo, cliente y fecha de entrega
+  comprometida, `requested_delivery_date`), Estadísticas de producción (incluye Tiempos por etapa) y CRM → Estadísticas.
+  Producción por operadora tiene una sola sección con su descarga. **Ningún cálculo cambió.**
+- **Ya no hay descargas en CSV** (los CSV para importar siguen). Excel + su PDF propio: Frisa Reportes, Plantas y A PEDIR; ATR Qué nos
+  falta; Resumen; reporte y cada conteo de Inventario; operadoras, reglas y operaciones. En el Excel de Frisa la fila TOTAL no va entre los datos.
+- **Excel y PDF:** Frisa (Restock sin precios, Movimientos, lo que falta, Revisión Microsip), ATR (Inventario, OC, Por facturar, Por subir,
+  Revisión Microsip), Inventario (Movimientos y listas de Conteos y Traspasos), tela, consumos, Pedidos Colegio, Pedidos, Pedidos a Proveedor
+  (apagado), Revisión semanal (con detalle por operadora), Órdenes pasadas, Control rápido, CRM Lista, Cotizaciones web y Tareas.
+- **BarraFiltros:** Estadísticas, Órdenes pasadas, Control rápido, Pendientes, Pedidos Colegio, Pedidos a Proveedor, Inventario (movimientos,
+  conteos, traspasos, tela, sin clasificar), Tareas, Notas de tienda (las dos pestañas), Anuncios, Usuarios, Revisión, Operaciones,
+  Cotizaciones web, Hojas impresas y Calendario.
+- **Pendientes** recupera el buscador y los filtros que quitó V85 (pedido de Alfredo). Al cambiar un filtro **se borra la selección**,
+  y la confirmación en grupo solo incluye lo visible. Terminado solo tiene búsqueda; Bordado y Costura, folio o cliente.
+- **Calendario:** la búsqueda resalta y el tipo filtra, pero los días saturados se calculan con todas las órdenes visibles.
+- **Estaciones:** ya tenían búsqueda por folio o cliente; no llevan más filtros.
+- **Buscador global** (`components/layout/BuscadorGlobal.jsx`, `utils/buscadorGlobal.js`, `services/buscadorGlobalService.js`): `/` o Ctrl+K,
+  flechas y Enter. Solo consulta los grupos que el rol ve (órdenes; pedidos colegio con `canViewPedidosColegio`; pendientes con
+  `canViewPendientes`), por páginas de 1,000, y vuelve a leer después de 1 minuto. No sale en estaciones ni para el chofer.
+- **Ayuda:** apartado "Buscar y descargar" (`BUSCAR_Y_DESCARGAR` en `ayudaModulos.js`, una línea por módulo).
+
+### Diferencias con el pedido
+- Anuncios no guarda autor: se filtra por texto y fecha. Hojas impresas no tiene cliente ni folio de orden: busca por título,
+  prenda y folio de operación. Las listas de Conteos y Traspasos no traen artículos: se busca por lo que muestran. Revisión busca
+  por operadora (las operaciones se piden al abrir cada una); operación y prenda se buscan en Operaciones.
+- Tareas usa el selector Persona que ya existía (solo administradores) como responsable.
+
+### Probado
+- 331 pruebas `node --test` y `vite build`. Excel releído con `xlsxLector` (un archivo de prueba también con openpyxl).
+- Ejemplo local sin base `salper-filtros-harness` (puerto 5214, `.claude/harness-filtros/`, sin commit): descargas, vista previa de PDF,
+  filtros en 18 pantallas a 390 px (liga, limpiar y sin desborde); recargar y "atrás" en Órdenes pasadas; selección de Pendientes,
+  buscador global por rol (captura, ventas, consulta_tienda, corte, terminado, chofer).
+- **No probado:** con sesión ni datos reales; abrir los archivos en Excel; un iPhone real. Sin probar en pantalla: descarga de ATR
+  Revisión Microsip y de las tablas de taller y playera lisa en Restock; Pedidos a Proveedor (apagado), cuya lista ahora también
+  lee `pedidos_tienda_articulos(nombre_articulo)`; búsqueda de "Para el personal" en Notas y de Pendientes en Bordado y Costura.
+
+### Pendiente
+- **Posible tope de 1,000 filas:** `fetchAllOrderStatusHistory` no pagina. Si el historial pasa de 1,000, se cortan los más recientes y
+  Estadísticas puede salir mal. Lo mismo puede pasar con otras listas sin paginar. No se confirmó en la base ni se cambió, para no
+  mover las cifras. Solo avisan Movimientos de Inventario, Movimientos de Frisa y su reporte (`avisoTope`).
+- Manuales en la base que todavía dicen CSV: `atr` y `produccion-revision` (hace falta SQL; preguntar antes). Los manuales tampoco
+  explican aún los filtros nuevos ni el buscador global.
+- Subir a `main`: falta que Alfredo lo pida.

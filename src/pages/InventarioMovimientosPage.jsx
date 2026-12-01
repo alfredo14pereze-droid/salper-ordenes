@@ -1,3 +1,6 @@
+import BarraFiltros from '../components/common/BarraFiltros'
+import { useFiltrosUrl } from '../hooks/useFiltrosUrl'
+import { coincideNombre } from '../utils/buscarPorNombre'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import RequireInventarioAccess from '../components/common/RequireInventarioAccess'
@@ -54,13 +57,13 @@ export default function InventarioMovimientosPage() {
 
 function InventarioMovimientosContent() {
   const { secciones, ubicaciones, loading: loadingCatalogos } = useInventarioCatalogos()
-  const [rangoModo, setRangoModo] = useState('hoy') // 'hoy' | 'semana' | 'mes' | 'custom'
   const hoy = useMemo(() => new Date(), [])
-  const [customDesde, setCustomDesde] = useState(toInputValue(hoy))
-  const [customHasta, setCustomHasta] = useState(toInputValue(hoy))
-  const [seccionId, setSeccionId] = useState('')
-  const [ubicacionId, setUbicacionId] = useState('')
-  const [tipo, setTipo] = useState('')
+  const filtros = useFiltrosUrl(['q', 'tipo', 'seccion', 'almacen', 'rango', 'desde', 'hasta'])
+  const { q, tipo, seccion: seccionId, almacen: ubicacionId } = filtros.valores
+  const rangoModo = filtros.valores.rango || 'hoy' // 'hoy' | 'semana' | 'mes' | 'custom'
+  // Con un extremo vacío se usa el otro (o hoy): siempre hay un rango cerrado.
+  const customDesde = filtros.valores.desde || filtros.valores.hasta || toInputValue(hoy)
+  const customHasta = filtros.valores.hasta || (customDesde > toInputValue(hoy) ? customDesde : toInputValue(hoy))
 
   const { desde, hasta } = useMemo(() => {
     if (rangoModo === 'hoy') {
@@ -78,7 +81,7 @@ function InventarioMovimientosContent() {
     return { desde: startOfDay(fromInputValue(customDesde)), hasta: addDays(startOfDay(fromInputValue(customHasta)), 1) }
   }, [rangoModo, hoy, customDesde, customHasta])
 
-  const [filas, setFilas] = useState([])
+  const [todas, setFilas] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
 
@@ -103,6 +106,8 @@ function InventarioMovimientosContent() {
     cargar()
   }, [cargar])
 
+  // Lo demás lo filtra el servidor; la búsqueda, sobre lo que ya llegó.
+  const filas = useMemo(() => todas.filter((f) => coincideNombre(q, f.prenda, formatTalla(f.talla), f.talla, f.seccion)), [todas, q])
   const totalEntradas = useMemo(() => filas.filter((f) => f.cantidad > 0).reduce((s, f) => s + f.cantidad, 0), [filas])
   const totalSalidas = useMemo(() => filas.filter((f) => f.cantidad < 0).reduce((s, f) => s + f.cantidad, 0), [filas])
 
@@ -119,11 +124,12 @@ function InventarioMovimientosContent() {
             obtenerReporte={() => reporteMovimientosInventario(filas, {
               tipo: (t) => TIPO_LABEL[t] || t,
               filtros: [
+                ['Búsqueda', q.trim()],
                 ['Fechas', textoRango(toInputValue(desde), toInputValue(addDays(hasta, -1)))],
                 ['Tipo', tipo && (TIPO_LABEL[tipo] || tipo)],
                 ['Sección', secciones.find((x) => x.id === seccionId)?.nombre],
                 ['Ubicación', ubicaciones.find((x) => x.id === ubicacionId)?.nombre],
-                [avisoTope(filas), Boolean(avisoTope(filas))],
+                [avisoTope(todas), Boolean(avisoTope(todas))],
               ],
             })}
           />
@@ -148,59 +154,27 @@ function InventarioMovimientosContent() {
                 key={key}
                 type="button"
                 className={'chip' + (rangoModo === key ? ' chip--active' : '')}
-                onClick={() => setRangoModo(key)}
+                onClick={() => filtros.poner(key === 'custom' ? { rango: key } : { rango: key === 'hoy' ? '' : key, desde: '', hasta: '' })}
               >
                 {label}
               </button>
             ))}
           </div>
         </div>
-
-        {rangoModo === 'custom' && (
-          <div className="order-filters__group">
-            <span className="order-filters__label">Del — al</span>
-            <div style={{ display: 'flex', gap: 8 }}>
-              <input type="date" className="input" value={customDesde} max={customHasta} onChange={(e) => setCustomDesde(e.target.value)} />
-              <input type="date" className="input" value={customHasta} min={customDesde} max={toInputValue(hoy)} onChange={(e) => setCustomHasta(e.target.value)} />
-            </div>
-          </div>
-        )}
-
-        <div className="order-filters__group">
-          <span className="order-filters__label">Tipo</span>
-          <select className="input" value={tipo} onChange={(e) => setTipo(e.target.value)}>
-            <option value="">Todos</option>
-            <option value="entrada">Entrada</option>
-            <option value="salida">Salida</option>
-            <option value="ajuste">Ajuste</option>
-            <option value="conteo">Conteo</option>
-          </select>
-        </div>
-
-        <div className="order-filters__group">
-          <span className="order-filters__label">Sección</span>
-          <select className="input" value={seccionId} onChange={(e) => setSeccionId(e.target.value)} disabled={loadingCatalogos}>
-            <option value="">Todas</option>
-            {secciones.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.nombre}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className="order-filters__group">
-          <span className="order-filters__label">Ubicación</span>
-          <select className="input" value={ubicacionId} onChange={(e) => setUbicacionId(e.target.value)} disabled={loadingCatalogos}>
-            <option value="">Todas</option>
-            {ubicaciones.map((u) => (
-              <option key={u.id} value={u.id}>
-                {u.nombre}
-              </option>
-            ))}
-          </select>
-        </div>
       </div>
+
+      <BarraFiltros
+        filtros={filtros}
+        placeholder="Buscar artículo, modelo o talla…"
+        selects={[
+          { nombre: 'tipo', etiqueta: 'Tipo', opciones: Object.entries(TIPO_LABEL).map(([valor, texto]) => ({ valor, texto })) },
+          { nombre: 'seccion', etiqueta: 'Sección', todos: 'Todas', opciones: secciones.map((x) => ({ valor: x.id, texto: x.nombre })) },
+          { nombre: 'almacen', etiqueta: 'Almacén', opciones: ubicaciones.map((x) => ({ valor: x.id, texto: x.nombre })) },
+        ]}
+        fechas={rangoModo === 'custom' ? { desde: 'desde', hasta: 'hasta' } : null}
+        mostrando={filas.length}
+        total={todas.length}
+      />
 
       {!loading && !error && filas.length > 0 && (
         <p className="page-subtitle" style={{ marginTop: -8 }}>
@@ -208,10 +182,10 @@ function InventarioMovimientosContent() {
         </p>
       )}
 
-      {!loading && avisoTope(filas) && <p className="form-error">{avisoTope(filas)}.</p>}
+      {!loading && avisoTope(todas) && <p className="form-error">{avisoTope(todas)}.</p>}
       {loading && <Loading label="Cargando movimientos…" />}
       {error && <ErrorState error={error} onRetry={cargar} />}
-      {!loading && !error && filas.length === 0 && <EmptyState>No hay movimientos en este rango.</EmptyState>}
+      {!loading && !error && filas.length === 0 && <EmptyState>{todas.length ? 'Ningún movimiento coincide con la búsqueda.' : 'No hay movimientos en este rango con estos filtros.'}</EmptyState>}
       {!loading && !error && filas.length > 0 && (
         <div className="revision__tabla-wrap">
           <table className="simple-table">

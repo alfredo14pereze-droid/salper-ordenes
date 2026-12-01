@@ -1,3 +1,7 @@
+import BarraFiltros from '../components/common/BarraFiltros'
+import { useFiltrosUrl } from '../hooks/useFiltrosUrl'
+import { coincideNombre } from '../utils/buscarPorNombre'
+import { enRango } from '../utils/filtrosUrl'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import RequireRole from '../components/common/RequireRole'
 import { Loading, ErrorState, EmptyState } from '../components/common/States'
@@ -118,6 +122,8 @@ function NotasDelPersonal({ role }) {
 
   const [vista, setVista] = useState('pendientes') // pendientes | resueltas
   const [filtroTipo, setFiltroTipo] = useState('')
+  const filtros = useFiltrosUrl(['q', 'autor', 'desde', 'hasta'])
+  const { q, autor, desde, hasta } = filtros.valores
   const [notas, setNotas] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -137,13 +143,18 @@ function NotasDelPersonal({ role }) {
     cargar()
   }, [cargar])
 
+  const autores = useMemo(() => [...new Set(notas.map((n) => n.creado_por_nombre).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es')), [notas])
+  const filtradas = useMemo(
+    () => notas.filter((n) => (!autor || n.creado_por_nombre === autor) && enRango(n.creado_en, desde, hasta) && coincideNombre(q, n.texto, n.creado_por_nombre)),
+    [notas, q, autor, desde, hasta]
+  )
   const conteo = useMemo(() => {
     const c = {}
-    notas.forEach((n) => (c[n.tipo] = (c[n.tipo] || 0) + 1))
+    filtradas.forEach((n) => (c[n.tipo] = (c[n.tipo] || 0) + 1))
     return c
-  }, [notas])
+  }, [filtradas])
 
-  const visibles = useMemo(() => (filtroTipo ? notas.filter((n) => n.tipo === filtroTipo) : notas), [notas, filtroTipo])
+  const visibles = useMemo(() => (filtroTipo ? filtradas.filter((n) => n.tipo === filtroTipo) : filtradas), [filtradas, filtroTipo])
 
   async function cambiarResuelta(nota, resuelta) {
     setActionError(null)
@@ -162,6 +173,14 @@ function NotasDelPersonal({ role }) {
     <>
       {puedeEscribir && <NotaForm onCreated={() => (vista === 'pendientes' ? cargar() : setVista('pendientes'))} />}
 
+      <BarraFiltros
+        filtros={filtros}
+        placeholder="Buscar en las notas…"
+        selects={[{ nombre: 'autor', etiqueta: 'Quién la escribió', opciones: autores.map((n) => ({ valor: n, texto: n })) }]}
+        fechas={{ desde: 'desde', hasta: 'hasta' }}
+        mostrando={visibles.length}
+        total={notas.length}
+      />
       <div className="notas-filtros">
         <div className="notas-filtros__grupo">
           <button type="button" className={'chip' + (vista === 'pendientes' ? ' chip--active' : '')} onClick={() => setVista('pendientes')}>
@@ -173,7 +192,7 @@ function NotasDelPersonal({ role }) {
         </div>
         <div className="notas-filtros__grupo">
           <button type="button" className={'chip' + (!filtroTipo ? ' chip--active' : '')} onClick={() => setFiltroTipo('')}>
-            Todas{!loading ? ` (${notas.length})` : ''}
+            Todas{!loading ? ` (${filtradas.length})` : ''}
           </button>
           {TIPOS_NOTA.map((t) => (
             <button
@@ -197,7 +216,7 @@ function NotasDelPersonal({ role }) {
         <ErrorState error={error} onRetry={cargar} />
       ) : visibles.length === 0 ? (
         <EmptyState>
-          {vista === 'pendientes' ? 'No hay notas pendientes.' : 'Todavía no hay notas resueltas.'}
+          {filtros.hayActivos && notas.length > 0 ? 'Ninguna nota coincide con estos filtros.' : vista === 'pendientes' ? 'No hay notas pendientes.' : 'Todavía no hay notas resueltas.'}
         </EmptyState>
       ) : (
         <div className="notas-lista">

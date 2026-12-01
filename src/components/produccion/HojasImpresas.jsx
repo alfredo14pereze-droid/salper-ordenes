@@ -1,3 +1,6 @@
+import BarraFiltros from '../common/BarraFiltros'
+import { useFiltrosUrl } from '../../hooks/useFiltrosUrl'
+import { enRango } from '../../utils/filtrosUrl'
 import { Fragment, useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { editarHojaImpresa, fetchHojasImpresas, quitarHojaImpresa } from '../../services/hojasImpresasService'
@@ -5,7 +8,6 @@ import { agruparPorParte, marcarOtraPrenda } from '../../utils/imprimirOperacion
 import { olvidarOpcionesOperaciones } from '../../hooks/usePrendasOperaciones'
 import Modal from '../talleros/Modal'
 import { coincideNombre } from '../../utils/buscarPorNombre'
-import BuscadorNombre from '../common/BuscadorNombre'
 import { Loading, ErrorState, EmptyState } from '../common/States'
 import { formatDateTime } from '../../utils/dates'
 import '../impresion/impresion.css'
@@ -17,7 +19,9 @@ import '../impresion/impresion.css'
 export default function HojasImpresas({ puedeQuitar, puedeEditar = false, catalogo = [], onMarcar }) {
   const [lista, setLista] = useState(null)
   const [error, setError] = useState(null)
-  const [busqueda, setBusqueda] = useState('')
+  // Nombres propios: esta lista también sale dentro de Operaciones, que usa `q`.
+  const filtros = useFiltrosUrl(['hoja', 'hdesde', 'hhasta'])
+  const { hoja: busqueda, hdesde, hhasta } = filtros.valores
   const [abierta, setAbierta] = useState(null)
   const [quitando, setQuitando] = useState(null)
   const [editando, setEditando] = useState(null)
@@ -48,16 +52,19 @@ export default function HojasImpresas({ puedeQuitar, puedeEditar = false, catalo
     return <EmptyState>Todavía no se ha impreso ninguna hoja. Marca las operaciones que lleva la hoja (pueden ser de varias prendas) y toca «Imprimir operaciones»: al ver el PDF se guarda aquí.</EmptyState>
   }
 
-  const visibles = lista.filter((h) => coincideNombre(busqueda, h.titulo, h.prenda))
+  const visibles = lista.filter((h) => enRango(h.ultima_en, hdesde, hhasta)
+    && coincideNombre(busqueda, h.titulo, h.prenda, ...(h.operaciones || []).map((o) => o.folio)))
   return (
     <div className="hojas-impresas">
-      <BuscadorNombre value={busqueda} onChange={setBusqueda} placeholder="Buscar por título o prenda…" />
-      {busqueda && (
-        <p className="template-hint">
-          {visibles.length} de {lista.length}
-        </p>
-      )}
-      {visibles.length === 0 && <EmptyState>Ninguna hoja coincide con «{busqueda}».</EmptyState>}
+      <BarraFiltros
+        filtros={filtros}
+        busqueda="hoja"
+        placeholder="Buscar título, prenda o folio de operación…"
+        fechas={{ desde: 'hdesde', hasta: 'hhasta', etiqueta: 'Última impresión' }}
+        mostrando={visibles.length}
+        total={lista.length}
+      />
+      {visibles.length === 0 && <EmptyState>Ninguna hoja coincide con estos filtros.</EmptyState>}
       {visibles.map((h) => {
         const ops = h.operaciones || []
         const abierto = abierta === h.id

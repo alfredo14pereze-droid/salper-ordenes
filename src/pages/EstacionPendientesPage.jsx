@@ -1,3 +1,6 @@
+import BarraFiltros from '../components/common/BarraFiltros'
+import { useFiltrosUrl } from '../hooks/useFiltrosUrl'
+import { coincideFolio } from '../utils/buscarPorNombre'
 import { resumenPrendas } from '../utils/pendientesPago'
 import { useState } from 'react'
 import { usePendientes } from '../hooks/usePendientes'
@@ -17,7 +20,9 @@ export default function EstacionPendientesPage({ tipoNombre }) {
 
   // V134 — también los tipos compuestos que llevan mi parte (p. ej. "Arreglo y
   // bordado") mientras yo no la haya marcado.
-  const lista = items.filter((p) => esTrabajoDe(p, tipoNombre))
+  const filtros = useFiltrosUrl(['q'])
+  const mios = items.filter((p) => esTrabajoDe(p, tipoNombre))
+  const lista = mios.filter((p) => coincideFolio(filtros.valores.q, [p.folio], p.cliente_nombre))
 
   async function confirmar(p) {
     setBusy(p.id)
@@ -39,7 +44,9 @@ export default function EstacionPendientesPage({ tipoNombre }) {
     <div className="page estacion-page">
       <h2 className="section-title">Pendientes de {tipoNombre.toLowerCase()} <AyudaModulo id="pendientes" /></h2>
       {msg && <p className={msg.error ? 'form-error' : 'fin-ok'}>{msg.text}</p>}
-      {lista.length === 0 ? (
+      {mios.length > 0 && <BarraFiltros filtros={filtros} placeholder="Buscar folio o cliente…" mostrando={lista.length} total={mios.length} />}
+      {mios.length > 0 && lista.length === 0 && <EmptyState>Ningún pendiente coincide con la búsqueda.</EmptyState>}
+      {mios.length === 0 ? (
         <EmptyState>No tienes pendientes de {tipoNombre.toLowerCase()} por hacer ahora mismo 🎉</EmptyState>
       ) : (
         <div className="estacion-list">

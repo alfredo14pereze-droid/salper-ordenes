@@ -1,3 +1,7 @@
+import BarraFiltros from '../components/common/BarraFiltros'
+import { useFiltrosUrl } from '../hooks/useFiltrosUrl'
+import { coincideFolio } from '../utils/buscarPorNombre'
+import { prendasDe } from '../utils/pendientesPago'
 import { useEffect, useState } from 'react'
 import { usePendientes } from '../hooks/usePendientes'
 import PendienteCard from '../components/pendientes/PendienteCard'
@@ -6,16 +10,16 @@ import TiposTrabajoModal from '../components/pendientes/TiposTrabajoModal'
 import EntregarModal from '../components/pendientes/EntregarModal'
 import EstacionPendientesPage from './EstacionPendientesPage'
 import { Loading, ErrorState, EmptyState } from '../components/common/States'
-import { cambiarEstado, cambiarEstadoLote, SIGUIENTE, sinRecibirAlerta } from '../services/pendientesService'
+import { cambiarEstado, cambiarEstadoLote, ESTADOS, SIGUIENTE, sinRecibirAlerta } from '../services/pendientesService'
 import { useAuth } from '../contexts/AuthContext'
 import { pfEsTienda, pfEsFabrica, canCrearPendienteFabrica, canManageTiposPendiente, canMarcarEntregado, canViewPendientes, esFabricaSoloLectura } from '../utils/permissions'
-import { estacionDeRol } from '../config/vistasPorRol'
+import { esRolDeEstacion, estacionDeRol } from '../config/vistasPorRol'
 import RequireRole from '../components/common/RequireRole'
 import AyudaModulo from '../components/common/AyudaModulo'
 
 // Bandejas por rol (V78). tienda: lo que mandó y espera; fábrica: lo que le toca.
-// V85 — sin filtros ni buscador: no son tantos pendientes a la vez como para
-// necesitarlos; las bandejas ya bastan para ubicar cada uno.
+// 2026-12-01 — regresan el buscador y los filtros que V85 había quitado (pedido
+// de Alfredo); las bandejas se quedan igual y su número cuenta lo filtrado.
 // V94 — "Cerrados" se partió en dos: los de cliente que ya llegaron a
 // recibido_en_tienda todavía no están cerrados de verdad (falta
 // entregarlos), así que viven en "Por entregar" hasta que pasan por
@@ -70,7 +74,11 @@ function PendientesContent() {
   const soloFabrica = (pfEsFabrica(role) || esFabricaSoloLectura(role)) && !pfEsTienda(role)
   const [modo, setModo] = useState(soloFabrica ? 'fabrica' : 'tienda')
   const bandejas = BANDEJAS[modo]
-  const [tab, setTab] = useState(bandejas[0].key)
+  // La bandeja también va en la URL (aparte: "Limpiar filtros" no la cambia).
+  const vista = useFiltrosUrl(['bandeja'])
+  const tab = vista.valores.bandeja
+  const filtros = useFiltrosUrl(['q', 'estado', 'tipo'])
+  const { q, estado: fEstado, tipo: fTipo } = filtros.valores
   const [seleccion, setSeleccion] = useState(new Set())
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState(null)
@@ -79,17 +87,30 @@ function PendientesContent() {
   const [entregando, setEntregando] = useState(null)
   const puedeEntregar = canMarcarEntregado(role)
 
-  useEffect(() => {
-    setTab(BANDEJAS[modo][0].key)
-    setSeleccion(new Set())
-  }, [modo])
-  useEffect(() => setSeleccion(new Set()), [tab])
+  // Al cambiar lo que se ve se quita la selección: confirmar en grupo nunca
+  // debe tocar un pendiente que ya no está a la vista.
+  useEffect(() => setSeleccion(new Set()), [modo, tab, q, fEstado, fTipo])
+
+  function irABandeja(key) {
+    vista.poner({ bandeja: key })
+    filtros.poner({ estado: '' }) // cada bandeja tiene sus propios estados
+  }
+  function cambiarModo(m) {
+    setModo(m)
+    irABandeja('')
+  }
 
   const actual = bandejas.find((b) => b.key === tab) || bandejas[0]
+  const nombreTipo = (p) => p.tipo?.nombre || ''
   function filtrarBandeja(b) {
-    return items.filter((p) => b.estados.includes(p.estado) && (!b.filtro || b.filtro(p)))
+    return items.filter((p) => b.estados.includes(p.estado) && (!b.filtro || b.filtro(p))
+      && (!fTipo || nombreTipo(p) === fTipo)
+      && coincideFolio(q, [p.folio], p.cliente_nombre, p.cliente_telefono, p.descripcion, ...prendasDe(p).map((x) => x.prenda)))
   }
-  const lista = filtrarBandeja(actual)
+  const enBandeja = filtrarBandeja(actual)
+  const lista = enBandeja.filter((p) => !fEstado || p.estado === fEstado)
+  const totalBandeja = items.filter((p) => actual.estados.includes(p.estado) && (!actual.filtro || actual.filtro(p))).length
+  const tiposUsados = [...new Set(items.map(nombreTipo).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'))
   if (actual.ordenAntiguedad) {
     lista.sort((a, b) => new Date(a.estado_desde) - new Date(b.estado_desde))
   }
@@ -129,7 +150,7 @@ function PendientesContent() {
   async function confirmarLote() {
     setBusy(true)
     setMsg(null)
-    const ids = [...seleccion]
+    const ids = lista.filter((p) => seleccion.has(p.id)).map((p) => p.id)
     const { data, error: e } = await cambiarEstadoLote(ids, sigGrupo.next)
     setBusy(false)
     if (e) {
@@ -169,10 +190,10 @@ function PendientesContent() {
 
       {role === 'admin_general' && (
         <div className="pf-modo">
-          <button type="button" className={'btn btn--small ' + (modo === 'tienda' ? 'btn--primary' : 'btn--ghost')} onClick={() => setModo('tienda')}>
+          <button type="button" className={'btn btn--small ' + (modo === 'tienda' ? 'btn--primary' : 'btn--ghost')} onClick={() => cambiarModo('tienda')}>
             Vista tienda
           </button>
-          <button type="button" className={'btn btn--small ' + (modo === 'fabrica' ? 'btn--primary' : 'btn--ghost')} onClick={() => setModo('fabrica')}>
+          <button type="button" className={'btn btn--small ' + (modo === 'fabrica' ? 'btn--primary' : 'btn--ghost')} onClick={() => cambiarModo('fabrica')}>
             Vista fábrica
           </button>
         </div>
@@ -182,11 +203,23 @@ function PendientesContent() {
 
       <div className="pf-tabs" role="tablist">
         {bandejas.map((b) => (
-          <button key={b.key} type="button" role="tab" aria-selected={b.key === actual.key} className={'pf-tab' + (b.key === actual.key ? ' pf-tab--on' : '')} onClick={() => setTab(b.key)}>
+          <button key={b.key} type="button" role="tab" aria-selected={b.key === actual.key} className={'pf-tab' + (b.key === actual.key ? ' pf-tab--on' : '')} onClick={() => irABandeja(b.key)}>
             {b.label} <span className="pf-tab__n">{cuenta(b)}</span>
           </button>
         ))}
       </div>
+
+      {/* En las estaciones de fábrica, solo la búsqueda. */}
+      <BarraFiltros
+        filtros={filtros}
+        placeholder="Buscar folio, cliente o descripción…"
+        selects={esRolDeEstacion(role) ? [] : [
+          ...(actual.estados.length > 1 ? [{ nombre: 'estado', etiqueta: 'Estado', opciones: actual.estados.map((e) => ({ valor: e, texto: ESTADOS[e].label })) }] : []),
+          { nombre: 'tipo', etiqueta: 'Tipo de trabajo', opciones: tiposUsados.map((t) => ({ valor: t, texto: t })) },
+        ]}
+        mostrando={lista.length}
+        total={totalBandeja}
+      />
 
       {seleccionables.length > 1 && (
         <label className="pf-selall">
@@ -202,7 +235,7 @@ function PendientesContent() {
       {msg && <p className={msg.error ? 'form-error' : 'fin-ok'}>{msg.text}</p>}
 
       {lista.length === 0 ? (
-        <EmptyState>No hay pendientes en “{actual.label}”.</EmptyState>
+        <EmptyState>{filtros.hayActivos ? `Ningún pendiente de “${actual.label}” coincide con los filtros.` : `No hay pendientes en “${actual.label}”.`}</EmptyState>
       ) : (
         <div className="pf-list">
           {lista.map((p) => (

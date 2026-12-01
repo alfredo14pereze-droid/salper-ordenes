@@ -1,3 +1,6 @@
+import BarraFiltros from '../components/common/BarraFiltros'
+import { useFiltrosUrl } from '../hooks/useFiltrosUrl'
+import { coincideFolio } from '../utils/buscarPorNombre'
 import ExportarBoton from '../components/common/ExportarBoton'
 import { reportePedidosColegio } from '../utils/reportesPantallas'
 import { useMemo, useState } from 'react'
@@ -95,14 +98,26 @@ function PedidosColegioContent() {
   const { colegios, pedidos, loading, error, refresh } = usePedidosColegio()
   const [expanded, setExpanded] = useState(() => new Set())
 
+  const filtros = useFiltrosUrl(['q', 'colegio', 'pago'])
+  const { q, colegio: fColegio, pago } = filtros.valores
+
+  const visibles = useMemo(() => {
+    const nombre = new Map(colegios.map((c) => [c.id, c.nombre]))
+    return pedidos.filter((p) => (!fColegio || p.colegio_id === fColegio)
+      && (!pago || (pago === 'saldo') === (calcSaldo(p, p.colegio_pedido_abonos) > 0))
+      && coincideFolio(q, [p.folio], p.cliente_nombre, p.cliente_referencia, nombre.get(p.colegio_id)))
+  }, [pedidos, colegios, q, fColegio, pago])
+  // Con filtros solo salen los colegios con resultados, ya abiertos.
+  const hayFiltros = filtros.hayActivos
   const pedidosByColegio = useMemo(() => {
     const map = new Map()
-    for (const p of pedidos) {
+    for (const p of visibles) {
       if (!map.has(p.colegio_id)) map.set(p.colegio_id, [])
       map.get(p.colegio_id).push(p)
     }
     return map
-  }, [pedidos])
+  }, [visibles])
+  const colegiosVisibles = hayFiltros ? colegios.filter((c) => pedidosByColegio.has(c.id)) : colegios
 
   function toggle(id) {
     setExpanded((prev) => {
@@ -127,8 +142,12 @@ function PedidosColegioContent() {
           <ExportarBoton
             compacto
             nombreArchivo="Pedidos Colegio"
-            vacio={pedidos.length === 0}
-            obtenerReporte={() => reportePedidosColegio(colegios, (id) => pedidosByColegio.get(id) || [])}
+            vacio={visibles.length === 0}
+            obtenerReporte={() => reportePedidosColegio(colegiosVisibles, (id) => pedidosByColegio.get(id) || [], [
+              ['Búsqueda', q.trim()],
+              ['Colegio', colegios.find((c) => c.id === fColegio)?.nombre],
+              ['Pago', pago && (pago === 'saldo' ? 'Con saldo' : 'Liquidado')],
+            ])}
           />
           {puedeGestionar && <AddColegioForm onCreated={refresh} />}
         </div>
@@ -137,14 +156,26 @@ function PedidosColegioContent() {
         Cada pedido lleva folio por colegio y su recibo en PDF.{!puedeGestionar && ' Modo solo lectura.'}
       </p>
 
+      <BarraFiltros
+        filtros={filtros}
+        placeholder="Buscar folio, alumno, padre o colegio…"
+        selects={[
+          { nombre: 'colegio', etiqueta: 'Colegio', opciones: colegios.map((c) => ({ valor: c.id, texto: c.nombre })) },
+          { nombre: 'pago', etiqueta: 'Pago', opciones: [{ valor: 'saldo', texto: 'Con saldo' }, { valor: 'liquidado', texto: 'Liquidado' }] },
+        ]}
+        mostrando={visibles.length}
+        total={pedidos.length}
+      />
+      {hayFiltros && colegiosVisibles.length === 0 && <EmptyState>Ningún pedido coincide con estos filtros.</EmptyState>}
+
       {colegios.length === 0 ? (
         <EmptyState>Todavía no hay colegios dados de alta.</EmptyState>
       ) : (
         <div className="document-list">
-          {colegios.map((colegio) => {
+          {colegiosVisibles.map((colegio) => {
             const lista = pedidosByColegio.get(colegio.id) || []
             const saldoTotal = lista.reduce((sum, p) => sum + calcSaldo(p, p.colegio_pedido_abonos), 0)
-            const isOpen = expanded.has(colegio.id)
+            const isOpen = hayFiltros || expanded.has(colegio.id)
             return (
               <section key={colegio.id} className="card">
                 <div className="section-header" style={{ marginBottom: isOpen ? 12 : 0 }}>

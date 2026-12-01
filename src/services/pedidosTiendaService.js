@@ -16,7 +16,7 @@ export async function fetchPedidosTienda() {
   const { error: cfgError } = ensureClient()
   if (cfgError) return { data: null, error: cfgError }
 
-  return supabase.from('pedidos_tienda').select('*').order('fecha_pedido', { ascending: false })
+  return supabase.from('pedidos_tienda').select('*, pedidos_tienda_articulos(nombre_articulo)').order('fecha_pedido', { ascending: false })
 }
 
 export async function fetchPedidoTiendaById(id) {

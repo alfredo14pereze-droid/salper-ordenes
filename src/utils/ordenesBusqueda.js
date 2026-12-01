@@ -1,3 +1,5 @@
+import { coincideNombre } from './buscarPorNombre.js'
+
 // V126 — búsqueda de órdenes compartida (Dashboard, Órdenes pasadas y la
 // pantalla de Sublimado). Busca en el folio SALPER, el cliente y los folios
 // del control anterior (folios_externos). Además de "contiene" tal cual,
@@ -6,7 +8,8 @@
 // folio SALPER y cliente, y por eso el folio anterior no aparecía.
 const plano = (s) => String(s ?? '').toLowerCase().replace(/[^a-z0-9áéíóúüñ]/g, '')
 
-export function coincideBusquedaOrden(order, texto) {
+// `extras`: más textos donde buscar (p. ej. los nombres de las prendas).
+export function coincideBusquedaOrden(order, texto, extras = []) {
   const q = String(texto ?? '').trim().toLowerCase()
   if (!q) return true
   const qp = plano(q)
@@ -18,5 +21,6 @@ export function coincideBusquedaOrden(order, texto) {
   return campos.some((c) => {
     const v = String(c ?? '').toLowerCase()
     return v.includes(q) || (qp !== '' && plano(v).includes(qp))
-  })
+    // Sin acentos y con las palabras en cualquier orden ("torreon aguilas").
+  }) || coincideNombre(texto, ...campos, ...extras)
 }

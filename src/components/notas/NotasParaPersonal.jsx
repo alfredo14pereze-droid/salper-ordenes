@@ -1,3 +1,7 @@
+import BarraFiltros from '../../components/common/BarraFiltros'
+import { useFiltrosUrl } from '../../hooks/useFiltrosUrl'
+import { coincideNombre } from '../../utils/buscarPorNombre'
+import { enRango } from '../../utils/filtrosUrl'
 import { useEffect, useMemo, useState } from 'react'
 import { Loading, ErrorState, EmptyState } from '../common/States'
 import { formatDateTime } from '../../utils/dates'
@@ -29,12 +33,18 @@ export default function NotasParaPersonal({ userId, puedeEscribir, puedeEnterado
   }, [datos])
 
   // Para el personal: primero las que aún no marcan "Enterado".
-  const notas = useMemo(() => {
+  const todas = useMemo(() => {
     const ns = datos?.notas || []
     if (!puedeEnterado) return ns
     const leida = (n) => (enteradosPorNota.get(n.id) || []).some((e) => e.usuario_id === userId)
     return [...ns].sort((a, b) => Number(leida(a)) - Number(leida(b)))
   }, [datos, puedeEnterado, enteradosPorNota, userId])
+
+  const filtros = useFiltrosUrl(['q', 'autor', 'desde', 'hasta'])
+  const { q, autor, desde, hasta } = filtros.valores
+  const autores = [...new Set(todas.map((n) => n.creado_por_nombre).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'))
+  const notas = todas.filter((n) => (!autor || n.creado_por_nombre === autor) && enRango(n.creado_en, desde, hasta)
+    && coincideNombre(q, n.texto, n.creado_por_nombre, n.para_nombre))
 
   async function accion(id, fn) {
     setActionError(null)
@@ -54,6 +64,14 @@ export default function NotasParaPersonal({ userId, puedeEscribir, puedeEnterado
     <>
       {puedeEscribir && <NotaPersonalForm destinatarios={destinatarios} onCreated={onCambio} />}
 
+      <BarraFiltros
+        filtros={filtros}
+        placeholder="Buscar en las notas…"
+        selects={[{ nombre: 'autor', etiqueta: 'Quién la escribió', opciones: autores.map((n) => ({ valor: n, texto: n })) }]}
+        fechas={{ desde: 'desde', hasta: 'hasta' }}
+        mostrando={notas.length}
+        total={todas.length}
+      />
       {actionError && <p className="form-error">{actionError.message}</p>}
 
       {loading ? (
@@ -61,7 +79,7 @@ export default function NotasParaPersonal({ userId, puedeEscribir, puedeEnterado
       ) : error ? (
         <ErrorState error={error} onRetry={onRecargar} />
       ) : notas.length === 0 ? (
-        <EmptyState>{puedeEscribir ? 'Todavía no le has dejado notas al personal.' : 'No tienes notas.'}</EmptyState>
+        <EmptyState>{todas.length > 0 ? 'Ninguna nota coincide con estos filtros.' : puedeEscribir ? 'Todavía no le has dejado notas al personal.' : 'No tienes notas.'}</EmptyState>
       ) : (
         <div className="notas-lista">
           {notas.map((n) => {

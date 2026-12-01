@@ -282,7 +282,7 @@ export const AYUDA_MODULOS = [
       'Revisa su Estado.',
       'Dale clic al folio para abrir el detalle.',
     ],
-    tips: ['Usa Ctrl + F (o Buscar en la página en el celular) para encontrar un folio rápido.'],
+    tips: ['Las órdenes eliminadas solo se ven aquí.'],
     roles: OFICINA.concat(R.captura_produccion),
   },
   {
@@ -712,7 +712,7 @@ export const AYUDA_MODULOS = [
       'Elige Bodega (prendas terminadas) o Playera lisa (anaquel).',
       'Busca por producto, OC, orden de taller o persona.',
     ],
-    tips: ['Para PDF o Excel ve a Reportes → Movimientos del inventario.'],
+    tips: ['La lista muestra 500 movimientos; Descargar trae todos los que se leyeron.'],
     roles: [R.admin_general],
   },
   {
@@ -836,8 +836,52 @@ export function claveManualDe(id) {
 }
 
 // Regresa la ayuda de un módulo, o null si no tiene (el botón no se muestra).
+// 2026-12-01 — una línea por módulo sobre sus filtros y su botón de descarga.
+// Sale en la ayuda como "Buscar y descargar". Los filtros quedan en la liga:
+// siguen ahí al recargar o regresar.
+const D = 'Descargar baja en Excel o PDF lo que se ve.'
+export const BUSCAR_Y_DESCARGAR = {
+  dashboard: 'El buscador de arriba (atajo: / o Ctrl+K) encuentra órdenes y, según tu rol, pendientes y pedidos de colegio.',
+  'ordenes-pasadas': `Busca por folio, cliente o prenda y filtra por tipo, cliente o fecha de entrega. ${D}`,
+  'control-rapido': `Busca por folio o cliente y filtra por estado, tipo o eliminadas. ${D}`,
+  resumen: 'Descargar Excel baja los pendientes por cliente; los PDF siguen igual.',
+  pendientes: 'Busca por folio, cliente o descripción. En la vista completa también filtras por estado y tipo de trabajo (Terminado solo busca); Costura y Bordado buscan por folio o cliente.',
+  'pedidos-colegio': `Busca por folio, cliente (alumno o padre) o colegio y filtra por colegio o por pago. ${D}`,
+  pedidos: `Busca por folio o cliente. ${D}`,
+  inventario: 'En Reporte puedes generar el PDF o descargar el Excel de lo que elijas.',
+  'inventario-admin': 'En "Sin clasificar" busca por artículo, cliente o talla y filtra por cliente o línea.',
+  'inventario-movimientos': `Busca por artículo, modelo o talla y filtra por tipo, sección, almacén y fechas. ${D}`,
+  'inventario-conteos': `Busca por sección, almacén o persona y filtra por almacén, estado o fechas. ${D} Cada conteo tiene además su propio Excel.`,
+  'inventario-traspasos': `Busca por folio, almacén, nota o persona y filtra por almacén o fechas. ${D}`,
+  'inventario-tela': `Busca por tela y filtra por la que falta o la que hay disponible. ${D}`,
+  'consumos-prenda': 'Descargar baja los consumos o su precisión en Excel o PDF.',
+  tareas: 'Busca por texto, cambia entre Pendientes y Hechas o marca "Solo vencidas". En Asignadas, los administradores también eligen la persona y pueden descargar el avance.',
+  'notas-tienda': 'Busca por texto y filtra por quién escribió la nota o por fechas.',
+  anuncios: 'Busca por texto y filtra por fechas.',
+  usuarios: 'Busca por nombre o correo y filtra por rol.',
+  estadisticas: 'Filtra por tipo, cliente o fecha de entrega. Toca una sección para abrirla; cada una tiene su Descargar y arriba está "Descargar todo".',
+  'estadisticas-produccion': 'Toca una sección para abrirla. Cada una tiene su Descargar y arriba está "Descargar todo".',
+  'produccion-dashboard': `${D} Las hojas y el ranking siguen en sus botones.`,
+  'produccion-revision': `Busca por operadora; el filtro de semanas acorta la lista para elegir. ${D}`,
+  'produccion-admin': 'En Operaciones busca por folio, operación, parte o prenda y filtra por prenda o estado. Cada catálogo tiene Descargar Excel.',
+  'produccion-operaciones': 'Busca por folio, operación, parte o prenda y filtra por prenda o estado. Descargar Excel baja lo que se ve.',
+  'hojas-impresas': 'Busca por título, prenda o folio de operación y filtra por la fecha de la última impresión.',
+  crm: 'En Lista, Descargar baja los prospectos filtrados; en Estadísticas, cada sección o todo, en Excel o PDF.',
+  'cotizaciones-web': `Busca por nombre o empresa y filtra por estado. ${D}`,
+  calendario: 'Busca por folio o cliente: las órdenes que coinciden se resaltan. También filtras por tipo; los días saturados no cambian.',
+  estacion: 'Busca por folio, folio anterior o cliente en cualquier orden.',
+  atr: 'Descargar baja lo que se ve en Excel o PDF. En "Qué nos falta", usa Descargar Excel o PDF.',
+  'frisa-niveles': 'En "Exportar A PEDIR" puedes ver el PDF o descargar el Excel.',
+  'frisa-surtido': 'Cuando faltan piezas, Descargar baja en Excel o PDF lo que falta.',
+  'frisa-restock': 'Cada tabla que ves tiene su Descargar, en Excel o PDF y sin precios.',
+  'frisa-movimientos': `Busca y filtra por fechas, inventario o movimiento. ${D}`,
+  'frisa-microsip': 'Después de subir el archivo, Descargar baja las diferencias en Excel o PDF.',
+  'frisa-plantas': 'Descargar Excel trae las dos tablas, cada una en su hoja; los PDF van aparte.',
+  'frisa-reportes': 'Cada reporte se puede ver en PDF o descargar en Excel.',
+}
+
 export function ayudaDeModulo(id) {
   const a = POR_ID[id]
   if (!a || !a.titulo || !Array.isArray(a.pasos) || a.pasos.length === 0) return null
-  return a
+  return BUSCAR_Y_DESCARGAR[id] ? { ...a, buscar: BUSCAR_Y_DESCARGAR[id] } : a
 }

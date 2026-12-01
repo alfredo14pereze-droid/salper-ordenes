@@ -1,3 +1,6 @@
+import BarraFiltros from '../components/common/BarraFiltros'
+import { useFiltrosUrl } from '../hooks/useFiltrosUrl'
+import { coincideNombre } from '../utils/buscarPorNombre'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import RequireInventarioAccess from '../components/common/RequireInventarioAccess'
@@ -56,7 +59,8 @@ function Content() {
   })
   const [ediciones, setEdiciones] = useState({}) // key → { tipoId?, variante? } (lo que el admin cambió sobre la sugerencia)
   const [seleccion, setSeleccion] = useState(() => new Set())
-  const [seccionFiltro, setSeccionFiltro] = useState('')
+  const filtros = useFiltrosUrl(['q', 'seccion'])
+  const { q, seccion: seccionFiltro } = filtros.valores
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState(null)
   const [aviso, setAviso] = useState(null)
@@ -90,11 +94,12 @@ function Content() {
     const map = new Map()
     for (const g of grupos) {
       if (seccionFiltro && g.seccionId !== seccionFiltro) continue
+      if (!coincideNombre(q, g.prenda, g.seccion, ...g.items.map((a) => formatTalla(a.talla)))) continue
       if (!map.has(g.seccionId)) map.set(g.seccionId, [])
       map.get(g.seccionId).push(g)
     }
     return [...map.entries()].map(([seccionId, items]) => ({ seccion: secciones.find((s) => s.id === seccionId), items }))
-  }, [grupos, seccionFiltro, secciones])
+  }, [grupos, seccionFiltro, q, secciones])
 
   const seccionesConPendientes = useMemo(() => {
     const ids = new Set(grupos.map((g) => g.seccionId))
@@ -174,15 +179,14 @@ function Content() {
             funcionando igual.
           </p>
 
+          <BarraFiltros
+            filtros={filtros}
+            placeholder="Buscar artículo, cliente o talla…"
+            selects={[{ nombre: 'seccion', etiqueta: 'Cliente o línea', opciones: seccionesConPendientes.map((x) => ({ valor: x.id, texto: x.nombre })) }]}
+            mostrando={visibles.length}
+            total={grupos.length}
+          />
           <div className="inv-toolbar">
-            <select className="input" value={seccionFiltro} onChange={(e) => setSeccionFiltro(e.target.value)}>
-              <option value="">Todos los clientes y líneas</option>
-              {seccionesConPendientes.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.nombre}
-                </option>
-              ))}
-            </select>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               <button type="button" className="btn btn--ghost btn--small" onClick={seleccionarConSugerencia}>
                 Seleccionar todos los que tienen tipo

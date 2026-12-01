@@ -9,3 +9,12 @@ export function coincideNombre(texto, ...campos) {
   const donde = campos.map(normalizar).join(' ')
   return buscadas.every((p) => donde.includes(p))
 }
+
+// Como coincideNombre, y además el folio escrito pegado o con otro separador
+// ("esc018" o "ESC 018" encuentran ESC-018). `folios` son los campos donde se
+// ignoran guiones y espacios.
+export function coincideFolio(texto, folios, ...campos) {
+  if (coincideNombre(texto, ...folios, ...campos)) return true
+  const pegado = palabras(texto).join('')
+  return pegado !== '' && folios.some((f) => palabras(f).join('').includes(pegado))
+}

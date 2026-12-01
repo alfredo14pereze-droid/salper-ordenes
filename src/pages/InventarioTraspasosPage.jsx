@@ -1,3 +1,7 @@
+import BarraFiltros from '../components/common/BarraFiltros'
+import { useFiltrosUrl } from '../hooks/useFiltrosUrl'
+import { coincideFolio } from '../utils/buscarPorNombre'
+import { enRango, textoRango } from '../utils/filtrosUrl'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import RequireInventarioAccess from '../components/common/RequireInventarioAccess'
@@ -62,7 +66,8 @@ function InventarioTraspasosContent() {
     refresh: refreshArticulos,
   } = useInventarioCatalogo({ secciones, tallas, ubicaciones, tipos, listo: !loadingCatalogos && !loadingEstructura })
   const { traspasos, loading, error, refresh } = useTraspasos()
-  const [q, setQ] = useState('')
+  const filtros = useFiltrosUrl(['q', 'almacen', 'desde', 'hasta'])
+  const { q, almacen, desde, hasta } = filtros.valores
   const [showForm, setShowForm] = useState(false)
   const [pdfBlob, setPdfBlob] = useState(null)
   const [pdfName, setPdfName] = useState('')
@@ -73,10 +78,12 @@ function InventarioTraspasosContent() {
     return (id) => map.get(id) || '—'
   }, [ubicaciones])
 
-  const filtrados = useMemo(() => {
-    const needle = q.trim().toLowerCase()
-    return traspasos.filter((t) => !needle || t.folio.toLowerCase().includes(needle))
-  }, [traspasos, q])
+  const filtrados = useMemo(
+    () => traspasos.filter((t) => (!almacen || t.origen_id === almacen || t.destino_id === almacen)
+      && enRango(t.creado_en, desde, hasta)
+      && coincideFolio(q, [t.folio], ubicacionNombre(t.origen_id), ubicacionNombre(t.destino_id), t.creado_por_nombre, t.nota)),
+    [traspasos, q, almacen, desde, hasta, ubicacionNombre]
+  )
 
   async function handleCreated(traspaso, lineas) {
     setShowForm(false)
@@ -117,7 +124,11 @@ function InventarioTraspasosContent() {
             nombreArchivo="Traspasos de inventario"
             cargando={loading || loadingCatalogos}
             vacio={filtrados.length === 0}
-            obtenerReporte={() => reporteTraspasos(filtrados, ubicacionNombre, [['Búsqueda', q.trim()]])}
+            obtenerReporte={() => reporteTraspasos(filtrados, ubicacionNombre, [
+              ['Búsqueda', q.trim()],
+              ['Almacén', almacen && ubicacionNombre(almacen)],
+              ['Fechas', textoRango(desde, hasta)],
+            ])}
           />
           <Link to="/inventario" className="btn btn--ghost btn--small">
             ← Inventario
@@ -130,18 +141,18 @@ function InventarioTraspasosContent() {
         </div>
       </div>
 
-      <input
-        type="search"
-        className="input"
-        placeholder="Buscar por folio (ej. T-0001)…"
-        value={q}
-        onChange={(e) => setQ(e.target.value)}
-        style={{ marginBottom: 14 }}
+      <BarraFiltros
+        filtros={filtros}
+        placeholder="Buscar folio (T-0001), almacén, nota o quién lo hizo…"
+        selects={[{ nombre: 'almacen', etiqueta: 'Almacén (origen o destino)', opciones: ubicaciones.map((u) => ({ valor: u.id, texto: u.nombre })) }]}
+        fechas={{ desde: 'desde', hasta: 'hasta' }}
+        mostrando={filtrados.length}
+        total={traspasos.length}
       />
 
       {loading && <Loading label="Cargando traspasos…" />}
       {error && <ErrorState error={error} onRetry={refresh} />}
-      {!loading && !error && filtrados.length === 0 && <EmptyState>No hay traspasos todavía.</EmptyState>}
+      {!loading && !error && filtrados.length === 0 && <EmptyState>{traspasos.length ? 'Ningún traspaso coincide con estos filtros.' : 'No hay traspasos todavía.'}</EmptyState>}
       {!loading && !error && filtrados.length > 0 && (
         <div className="document-list">
           {filtrados.map((t) => (

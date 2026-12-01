@@ -1,3 +1,6 @@
+import BarraFiltros from '../components/common/BarraFiltros'
+import { useFiltrosUrl } from '../hooks/useFiltrosUrl'
+import { coincideNombre } from '../utils/buscarPorNombre'
 import { textoRango } from '../utils/filtrosUrl'
 import ExportarBoton from '../components/common/ExportarBoton'
 import { reporteRevision } from '../utils/reportesPantallas'
@@ -40,7 +43,11 @@ function Revision() {
   const esGeneral = role === 'admin_general'
   const soloLectura = esFabricaSoloLectura(role)
   const [semanas, setSemanas] = useState([])
-  const [semanaId, setSemanaId] = useState(null)
+  // La semana va aparte: "Limpiar filtros" no la cambia.
+  const enUrl = useFiltrosUrl(['semana'])
+  const [semanaId, setSemanaId] = useState(() => enUrl.valores.semana || null)
+  const filtros = useFiltrosUrl(['q', 'estado'])
+  const { q: filtroOperador, estado: fEstado } = filtros.valores
   const [filas, setFilas] = useState([])
   const [prevTotal, setPrevTotal] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -55,7 +62,6 @@ function Revision() {
   // de la semana (por nombre o número) sin tener que recorrer toda la tabla.
   // Solo filtra la tabla de detalle; los totales de arriba siguen siendo los
   // de la semana completa.
-  const [filtroOperador, setFiltroOperador] = useState('')
 
   const cargarSemanas = useCallback(async (mantener) => {
     const { data, error: err } = await listarSemanas(40)
@@ -70,14 +76,12 @@ function Revision() {
   }, [])
 
   useEffect(() => {
-    cargarSemanas(false)
+    cargarSemanas(true) // respeta la semana que traía la liga
   }, [cargarSemanas])
 
   const semana = useMemo(() => semanas.find((s) => s.id === semanaId) || null, [semanas, semanaId])
   const filasFiltradas = useMemo(() => {
-    const q = filtroOperador.trim().toLowerCase()
-    if (!q) return filas
-    return filas.filter((f) => f.nombre.toLowerCase().includes(q) || String(f.numero_operadora ?? '').includes(q))
+    return filas.filter((f) => coincideNombre(filtroOperador, f.nombre, f.numero_operadora))
   }, [filas, filtroOperador])
   // Semana APROBADA inmediatamente anterior (misma regla del motor).
   const semanaAnterior = useMemo(() => {
@@ -171,11 +175,19 @@ function Revision() {
       </div>
       <p className="template-hint">Valor generado = lo que produjo cada operadora (no es su sueldo). Con él se calculan los premios.</p>
 
+      <BarraFiltros
+        filtros={filtros}
+        placeholder="Buscar operadora (nombre o número)…"
+        selects={[{ nombre: 'estado', etiqueta: 'Semanas', todos: 'Todas', opciones: Object.entries(ESTADO).map(([valor, texto]) => ({ valor, texto })) }]}
+        mostrando={filasFiltradas.length}
+        total={filas.length}
+      />
       <div className="revision__barra">
         <label>
           Semana
-          <select className="input" value={semanaId || ''} onChange={(e) => setSemanaId(e.target.value)}>
-            {semanas.map((s) => (
+          <select className="input" value={semanaId || ''} onChange={(e) => { setSemanaId(e.target.value); enUrl.poner({ semana: e.target.value }) }}>
+            {/* La semana elegida siempre está en la lista, aunque no sea de ese estado. */}
+            {semanas.filter((s) => !fEstado || s.estado === fEstado || s.id === semanaId).map((s) => (
               <option key={s.id} value={s.id}>
                 {dt(s.fecha_inicio)} – {dt(s.fecha_fin)} · {ESTADO[s.estado]}
                 {s.importada ? ' (Excel)' : ''}
@@ -249,16 +261,6 @@ function Revision() {
         <p className="template-hint">No hay datos en esta semana.</p>
       ) : (
         <div className="revision__tabla-wrap">
-          <label className="revision__buscador">
-            Buscar operador
-            <input
-              className="input"
-              type="text"
-              value={filtroOperador}
-              onChange={(e) => setFiltroOperador(e.target.value)}
-              placeholder="Número o nombre…"
-            />
-          </label>
           {filasFiltradas.length === 0 ? (
             <p className="template-hint">Nadie coincide con "{filtroOperador}".</p>
           ) : (
