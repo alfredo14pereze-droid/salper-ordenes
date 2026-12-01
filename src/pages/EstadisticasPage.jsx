@@ -309,6 +309,7 @@ function EstadisticasPageContent() {
                   className="card"
                   style={{
                     display: 'flex',
+                    flexWrap: 'wrap',
                     justifyContent: 'space-between',
                     alignItems: 'center',
                     gap: 12,
@@ -316,7 +317,7 @@ function EstadisticasPageContent() {
                     color: 'inherit',
                   }}
                 >
-                  <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center', minWidth: 0 }}>
                     <b>#{o.order_number}</b>
                     <span style={{ color: 'var(--color-text-muted)' }}>{o.client_name}</span>
                     <TypeBadge type={typesByKey[o.order_type_key]} />

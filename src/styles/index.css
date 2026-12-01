@@ -6305,6 +6305,8 @@ body {
 }
 .desplegable__contenido { padding: 4px 16px 16px; }
 .desplegable__contenido[hidden] { display: none; }
+/* Las barras no se parten en renglones: en celular se deslizan dentro de su tarjeta. */
+.desplegable__contenido .month-bars { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 
 .desplegable-indice { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 14px; }
 .desplegable-indice__chips { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }

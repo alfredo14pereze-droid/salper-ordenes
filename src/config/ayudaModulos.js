@@ -590,7 +590,7 @@ export const AYUDA_MODULOS = [
       'Elige Desde y Hasta, o "Últimas 12 semanas".',
       'Filtra por Operadora si quieres.',
       'Revisa los Top 5 y la lista de abajo de su promedio.',
-      'Baja a "Tiempos reales por etapa" para ver cuánto tardan las estaciones; puedes Imprimir o Descargar CSV.',
+      'Abre "Tiempos reales por etapa" para ver cuánto tardan las estaciones; con Descargar lo bajas en Excel o PDF.',
     ],
     tips: ['Solo consulta: todo se calcula solo.'],
     roles: [R.admin_general, R.admin_fabrica, R.admin_fabrica_lectura],
