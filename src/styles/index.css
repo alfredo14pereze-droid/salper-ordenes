@@ -6269,3 +6269,71 @@ body {
 .cobro-card__credito { margin: 0; }
 .cobro-card__vencida { color: var(--color-danger); }
 .cobro-card > .btn { align-self: flex-start; }
+
+/* ---------- Filtros, secciones desplegables y Descargar (2026-12-01) ---------- */
+.exportar { position: relative; display: inline-flex; flex-direction: column; align-items: flex-end; flex-shrink: 0; }
+.exportar__boton { white-space: nowrap; }
+.exportar__boton:disabled { opacity: 0.55; cursor: not-allowed; }
+.exportar__menu {
+  position: absolute; top: calc(100% + 4px); right: 0; z-index: 30; min-width: 120px;
+  display: flex; flex-direction: column; padding: 4px;
+  background: var(--color-surface); border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14);
+}
+.exportar__opcion {
+  min-height: 40px; padding: 8px 12px; border: none; border-radius: 6px; background: none;
+  color: var(--color-text); font: inherit; font-size: 14px; text-align: left; cursor: pointer;
+}
+.exportar__opcion:hover, .exportar__opcion:focus-visible { background: var(--color-bg); }
+.exportar__error { max-width: 240px; margin-top: 4px; font-size: 12px; text-align: right; color: var(--color-danger); }
+/* Solo presta los estilos de .design-root a la vista previa; no es una caja. */
+.exportar__portal { display: contents; }
+
+.desplegable { padding: 0; margin-bottom: 12px; scroll-margin-top: 72px; }
+.desplegable__cabeza { display: flex; align-items: center; gap: 8px; padding-right: 12px; }
+.desplegable__h { flex: 1; min-width: 0; margin: 0; font-size: inherit; }
+.desplegable__boton {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 12px 8px 12px 16px;
+  border: none; background: none; color: var(--color-text); font: inherit; text-align: left; cursor: pointer;
+}
+.desplegable__boton:focus-visible { outline: 2px solid var(--color-orange); outline-offset: -2px; }
+.desplegable__chevron { width: 14px; color: var(--color-text-muted); }
+.desplegable__titulo { min-width: 0; font-size: 16px; font-weight: 700; }
+.desplegable__contador {
+  padding: 1px 8px; border-radius: 999px; background: var(--color-bg);
+  color: var(--color-text-muted); font-size: 12px; font-weight: 700; white-space: nowrap;
+}
+.desplegable__contenido { padding: 4px 16px 16px; }
+.desplegable__contenido[hidden] { display: none; }
+
+.desplegable-indice { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 14px; }
+.desplegable-indice__chips { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.desplegable-indice__todo { display: flex; gap: 4px; }
+
+.barra-filtros { margin: 0 0 14px; }
+.barra-filtros__fila { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
+.barra-filtros__busqueda { flex: 1 1 220px; min-width: 0; }
+.barra-filtros__busqueda .buscador-nombre { width: 100%; margin: 0; }
+/* Con .btn: si no, `.design-root .btn` lo dejaba visible en escritorio. */
+.barra-filtros .btn.barra-filtros__mas { display: none; white-space: nowrap; }
+.barra-filtros__extras { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; min-width: 0; }
+.barra-filtros__campo { display: flex; flex-direction: column; gap: 4px; min-width: 0; font-size: 12px; font-weight: 600; color: var(--color-text-muted); }
+.barra-filtros__campo .input { width: auto; min-width: 120px; max-width: 220px; }
+.barra-filtros__pie { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-height: 28px; margin-top: 6px; font-size: 13px; color: var(--color-text-muted); }
+
+@media (max-width: 720px) {
+  .desplegable-indice__chips { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; padding-bottom: 4px; -webkit-overflow-scrolling: touch; }
+  .desplegable-indice__chips .chip { flex-shrink: 0; white-space: nowrap; }
+  .desplegable__boton { padding-left: 12px; }
+  .desplegable__contenido { padding: 4px 12px 14px; }
+  .barra-filtros__busqueda { flex-basis: 100%; }
+  .barra-filtros .btn.barra-filtros__mas { display: inline-flex; }
+  .barra-filtros__extras { display: none; width: 100%; }
+  .barra-filtros__extras--abiertos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .barra-filtros__campo .input { width: 100%; min-width: 0; max-width: none; }
+  .exportar__opcion { min-height: 44px; }
+}
+
+@media print {
+  .exportar, .desplegable-indice, .barra-filtros { display: none; }
+}

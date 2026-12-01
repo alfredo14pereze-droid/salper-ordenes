@@ -1,3 +1,11 @@
+import BarraFiltros from '../components/common/BarraFiltros'
+import ExportarBoton from '../components/common/ExportarBoton'
+import SeccionDesplegable, { IndiceSecciones } from '../components/common/SeccionDesplegable'
+import { useDesplegables } from '../hooks/useDesplegables'
+import { useFiltrosUrl } from '../hooks/useFiltrosUrl'
+import { coincideNombre } from '../utils/buscarPorNombre'
+import { enRango, textoRango } from '../utils/filtrosUrl'
+import { textoFiltros } from '../utils/reporte'
 import RequireRole from '../components/common/RequireRole'
 import { canViewDesignSystem } from '../utils/permissions'
 import { AppBar, SearchBar, OrderRow, OrderCard, Tabs, Button, KpiTile, FormField, BottomNav, Chip, EtapaChip, UrgenciaChip } from '../design/components'
@@ -53,6 +61,8 @@ function DesignSystemContent() {
         Parte 0 del rediseño visual. Esta página es la única que ya usa los tokens/componentes nuevos — el resto de la
         app sigue exactamente igual hasta que se apruebe esto.
       </p>
+
+      <EjemploFiltrosYDescargas />
 
       <section className="ds-section">
         <h2 className="ds-section__title">Tipografía</h2>
@@ -216,5 +226,89 @@ function DesignSystemContent() {
         </div>
       </section>
     </div>
+  )
+}
+
+// 2026-12-01 — ejemplo de BarraFiltros, SeccionDesplegable y ExportarBoton
+// (datos inventados; no lee nada de la base).
+const EJEMPLO_ORDENES = [
+  ['ESC-101', 'Colegio Domus', 'Escolar', 120, '2026-11-03'],
+  ['ESC-102', 'Colegio Echavarría', 'Escolar', 85, '2026-11-18'],
+  ['IND-054', 'Jumaco', 'Industrial', 240, '2026-11-25'],
+  ['SUB-031', 'Águilas de Torreón', 'Sublimación', 26, '2026-12-01'],
+].map(([folio, cliente, tipo, piezas, entrega]) => ({ folio, cliente, tipo, piezas, entrega }))
+
+const EJEMPLO_TIPOS = ['Escolar', 'Industrial', 'Sublimación']
+const EJEMPLO_SECCIONES = [{ id: 'ordenes', titulo: 'Órdenes' }, { id: 'tipos', titulo: 'Piezas por tipo' }]
+
+function EjemploFiltrosYDescargas() {
+  const filtros = useFiltrosUrl(['q', 'tipo', 'desde', 'hasta'])
+  const control = useDesplegables('design', EJEMPLO_SECCIONES)
+  const { q, tipo, desde, hasta } = filtros.valores
+
+  const lista = EJEMPLO_ORDENES.filter((o) =>
+    coincideNombre(q, o.folio, o.cliente) && (!tipo || o.tipo === tipo) && enRango(o.entrega, desde, hasta))
+  const porTipo = EJEMPLO_TIPOS
+    .map((t) => [t, lista.filter((o) => o.tipo === t).reduce((n, o) => n + o.piezas, 0)])
+    .filter(([, n]) => n > 0)
+
+  const seccionOrdenes = () => ({
+    titulo: 'Órdenes',
+    columnas: ['Folio', 'Cliente', 'Tipo', 'Piezas', 'Entrega'],
+    filas: lista.map((o) => [o.folio, o.cliente, o.tipo, o.piezas, new Date(`${o.entrega}T12:00:00`)]),
+  })
+  const seccionTipos = () => ({ titulo: 'Piezas por tipo', columnas: ['Tipo', 'Piezas'], filas: porTipo })
+  const reporte = (titulo, ...secciones) => ({
+    titulo,
+    subtitulo: textoFiltros([['Búsqueda', q], ['Tipo', tipo], ['Entrega', textoRango(desde, hasta)]]),
+    generado: new Date(),
+    secciones,
+  })
+
+  return (
+    <section className="ds-section">
+      <h2 className="ds-section__title">Filtros, secciones desplegables y Descargar</h2>
+      <BarraFiltros
+        filtros={filtros}
+        placeholder="Buscar folio o cliente…"
+        selects={[{ nombre: 'tipo', etiqueta: 'Tipo', opciones: EJEMPLO_TIPOS.map((t) => ({ valor: t, texto: t })) }]}
+        fechas={{ desde: 'desde', hasta: 'hasta', etiqueta: 'Entrega' }}
+        mostrando={lista.length}
+        total={EJEMPLO_ORDENES.length}
+      />
+      <div className="ds-row" style={{ marginBottom: 14 }}>
+        <ExportarBoton
+          etiqueta="Descargar todo"
+          nombreArchivo="Ejemplo"
+          vacio={lista.length === 0}
+          obtenerReporte={() => reporte('Ejemplo', seccionOrdenes(), seccionTipos())}
+        />
+      </div>
+      <IndiceSecciones control={control} />
+      <SeccionDesplegable
+        control={control}
+        id="ordenes"
+        titulo="Órdenes"
+        contador={lista.length}
+        exportar={{ nombreArchivo: 'Órdenes', vacio: lista.length === 0, obtenerReporte: () => reporte('Órdenes', seccionOrdenes()) }}
+      >
+        {() => (
+          <div className="table-scroll">
+            <table className="stats-table">
+              <thead><tr><th>Folio</th><th>Cliente</th><th>Piezas</th></tr></thead>
+              <tbody>{lista.map((o) => <tr key={o.folio}><td>{o.folio}</td><td>{o.cliente}</td><td>{o.piezas}</td></tr>)}</tbody>
+            </table>
+          </div>
+        )}
+      </SeccionDesplegable>
+      <SeccionDesplegable
+        control={control}
+        id="tipos"
+        titulo="Piezas por tipo"
+        exportar={{ nombreArchivo: 'Piezas por tipo', vacio: porTipo.length === 0, obtenerReporte: () => reporte('Piezas por tipo', seccionTipos()) }}
+      >
+        {() => <ul>{porTipo.map(([t, n]) => <li key={t}>{t}: {n}</li>)}</ul>}
+      </SeccionDesplegable>
+    </section>
   )
 }
