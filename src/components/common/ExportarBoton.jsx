@@ -14,8 +14,9 @@ const SIN_DATOS = 'No hay datos para exportar'
 //   nombreArchivo: sin extensión ni fecha.
 //   vacio: si la pantalla ya sabe que no hay filas, el botón sale apagado. Si
 //     no lo manda, se revisa el reporte al elegir y se apaga hasta que cambie.
+//   cargando: los datos todavía no llegan; apagado para no exportar los de antes.
 //   soloExcel: para lo que ya tiene su propio PDF con diseño.
-export default function ExportarBoton({ obtenerReporte, nombreArchivo, compacto = false, vacio = false, soloExcel = false, etiqueta = 'Descargar' }) {
+export default function ExportarBoton({ obtenerReporte, nombreArchivo, compacto = false, vacio = false, cargando = false, soloExcel = false, etiqueta = 'Descargar' }) {
   const [abierto, setAbierto] = useState(false)
   const [armando, setArmando] = useState(false)
   const [error, setError] = useState('')
@@ -25,7 +26,7 @@ export default function ExportarBoton({ obtenerReporte, nombreArchivo, compacto 
   const boton = useRef(null)
 
   const sinDatos = vacio || vacioPara === obtenerReporte
-  const desactivado = armando || sinDatos
+  const desactivado = armando || cargando || sinDatos
 
   useEffect(() => {
     if (!abierto) return undefined
@@ -69,7 +70,7 @@ export default function ExportarBoton({ obtenerReporte, nombreArchivo, compacto 
 
   return (
     <span className={`exportar${compacto ? ' exportar--compacto' : ''}`} ref={raiz}>
-      <span title={sinDatos ? SIN_DATOS : undefined}>
+      <span title={cargando ? 'Cargando datos…' : sinDatos ? SIN_DATOS : undefined}>
         <button
           ref={boton}
           type="button"

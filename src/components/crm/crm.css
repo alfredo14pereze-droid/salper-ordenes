@@ -210,7 +210,6 @@
 .crm-tarjeta__seg--sin { color: var(--color-orange, #c2410c); font-weight: 600; }
 
 /* ---------- Estadísticas ---------- */
-.crm-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
 .crm-stats__nota { margin: -4px 0 10px; font-size: 13px; }
 .crm-barras { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .crm-barras li { display: grid; grid-template-columns: 130px 1fr auto; gap: 10px; align-items: center; font-size: 14px; }
@@ -233,7 +232,6 @@
   .crm-filtros--sin-estatus { grid-template-columns: 1fr 1fr; }
   .crm-tablero { grid-auto-columns: 82%; }
   .crm-ayuda-tablero { display: none; }
-  .crm-stats { grid-template-columns: 1fr; }
   .crm-barras li { grid-template-columns: 100px 1fr auto; }
 }
 

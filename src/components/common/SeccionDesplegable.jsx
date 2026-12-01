@@ -37,6 +37,7 @@ export default function SeccionDesplegable({ control, id, titulo, contador, expo
 
 // Índice rápido (un chip por sección) con "Abrir todo" / "Cerrar todo".
 export function IndiceSecciones({ control }) {
+  if (control.secciones.length < 2) return null
   return (
     <nav className="desplegable-indice" aria-label="Secciones">
       <div className="desplegable-indice__chips">

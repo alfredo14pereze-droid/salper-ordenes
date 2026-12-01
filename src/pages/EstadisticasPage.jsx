@@ -10,6 +10,22 @@ import { Loading, ErrorState, EmptyState } from '../components/common/States'
 import RequireRole from '../components/common/RequireRole'
 import { canViewEstadisticas } from '../utils/permissions'
 import AyudaModulo from '../components/common/AyudaModulo'
+import BarraFiltros from '../components/common/BarraFiltros'
+import ExportarBoton from '../components/common/ExportarBoton'
+import SeccionDesplegable, { IndiceSecciones } from '../components/common/SeccionDesplegable'
+import { useDesplegables } from '../hooks/useDesplegables'
+import { useFiltrosUrl } from '../hooks/useFiltrosUrl'
+import { enRango, textoRango } from '../utils/filtrosUrl'
+import { reporteVacio, textoFiltros } from '../utils/reporte'
+import { seccionesOrdenes, todasLasSecciones } from '../utils/reportesEstadisticas'
+
+const SECCIONES = [
+  { id: 'resumen', titulo: 'Resumen' },
+  { id: 'etapas', titulo: 'Tiempo promedio por etapa' },
+  { id: 'tipos', titulo: 'Desglose por tipo de orden' },
+  { id: 'tendencia', titulo: 'Tendencia mensual (entregadas)' },
+  { id: 'atrasadas', titulo: 'Órdenes atrasadas ahora mismo' },
+]
 
 // V35: pantalla de estadísticas de producción — cuánto nos tardamos, qué
 // tan seguido entregamos a tiempo y en qué etapa se atora más una orden.
@@ -59,7 +75,33 @@ function EstadisticasPageContent() {
   } = useOrderStatusHistory()
   const { typesByKey } = useOrderTypes()
 
-  const stats = useMemo(() => computeOrderStats(orders, historyByOrder), [orders, historyByOrder])
+  const filtros = useFiltrosUrl(['tipo', 'cliente', 'desde', 'hasta'])
+  const control = useDesplegables('estadisticas', SECCIONES)
+  const { tipo, cliente, desde, hasta } = filtros.valores
+
+  // Por fecha de entrega comprometida (la que la app llama "Entrega"). Todas
+  // las estadísticas, también las atrasadas, se calculan solo con lo filtrado.
+  const filtradas = useMemo(
+    () => (orders || []).filter((o) =>
+      (!tipo || o.order_type_key === tipo)
+      && (!cliente || (o.client_name || '').trim() === cliente)
+      && enRango(o.requested_delivery_date, desde, hasta)),
+    [orders, tipo, cliente, desde, hasta]
+  )
+  const stats = useMemo(() => computeOrderStats(filtradas, historyByOrder), [filtradas, historyByOrder])
+
+  const opcionesTipo = useMemo(
+    () => [...new Set((orders || []).map((o) => o.order_type_key).filter(Boolean))]
+      .map((key) => ({ valor: key, texto: typesByKey[key]?.label || key }))
+      .sort((a, b) => a.texto.localeCompare(b.texto, 'es')),
+    [orders, typesByKey]
+  )
+  const opcionesCliente = useMemo(
+    () => [...new Set((orders || []).map((o) => (o.client_name || '').trim()).filter(Boolean))]
+      .sort((a, b) => a.localeCompare(b, 'es'))
+      .map((n) => ({ valor: n, texto: n })),
+    [orders]
+  )
 
   const loading = loadingOrders || loadingHistory
   const error = errorOrders || errorHistory
@@ -82,19 +124,65 @@ function EstadisticasPageContent() {
         ? `Vs. estimado de ${stats.avgEstimatedDays} días — dentro de tiempo`
         : `Vs. estimado de ${stats.avgEstimatedDays} días — nos pasamos`
 
+  const etiquetaTipo = (key) => typesByKey[key]?.label || key || '—'
+  const porId = seccionesOrdenes(stats, {
+    etiquetaTipo,
+    diasAtraso: (o) => Math.abs(daysUntil(o.requested_delivery_date)),
+    hints: { aTiempo: onTimeHint, estimado: overrunHint },
+  })
+  const reporte = (titulo, secciones) => ({
+    titulo,
+    subtitulo: textoFiltros([['Tipo', tipo && etiquetaTipo(tipo)], ['Cliente', cliente], ['Entrega', textoRango(desde, hasta)]]),
+    generado: new Date(),
+    secciones,
+  })
+  const sinOrdenes = filtradas.length === 0
+  const propsSeccion = (id, titulo = SECCIONES.find((x) => x.id === id).titulo) => ({
+    control,
+    id,
+    titulo,
+    exportar: {
+      nombreArchivo: `Estadísticas - ${titulo}`,
+      vacio: sinOrdenes || reporteVacio({ secciones: porId[id] }),
+      obtenerReporte: () => reporte(titulo, porId[id]),
+    },
+  })
+
   return (
     <div className="page">
       <div className="section-header">
         <h2 className="section-title">Estadísticas <AyudaModulo id="estadisticas" /></h2>
-        <button type="button" className="btn btn--ghost btn--small" onClick={refresh}>
-          Actualizar
-        </button>
+        <div className="acciones-titulo">
+          <button type="button" className="btn btn--ghost btn--small" onClick={refresh}>
+            Actualizar
+          </button>
+          <ExportarBoton
+            etiqueta="Descargar todo"
+            nombreArchivo="Estadísticas"
+            vacio={sinOrdenes}
+            obtenerReporte={() => reporte('Estadísticas', todasLasSecciones(porId, SECCIONES))}
+          />
+        </div>
       </div>
       <p className="page-subtitle">
         Cómo vamos con los tiempos: solo cuenta lo ya completado (o ya atrasado) — no afecta ni escribe nada,
         es puro análisis de lo que ya pasó.
       </p>
 
+      <BarraFiltros
+        filtros={filtros}
+        busqueda={null}
+        selects={[
+          { nombre: 'tipo', etiqueta: 'Tipo de orden', opciones: opcionesTipo },
+          { nombre: 'cliente', etiqueta: 'Cliente', opciones: opcionesCliente },
+        ]}
+        fechas={{ desde: 'desde', hasta: 'hasta', etiqueta: 'Entrega' }}
+        mostrando={filtradas.length}
+        total={orders.length}
+      />
+      <IndiceSecciones control={control} />
+
+      <SeccionDesplegable {...propsSeccion('resumen')}>
       <div className="stats-grid">
         <StatCard label="Órdenes entregadas" value={stats.totalCompleted} hint="con datos suficientes para medir" />
         <StatCard
@@ -131,11 +219,9 @@ function EstadisticasPageContent() {
           color={stats.overdueOrders.length > 0 ? 'var(--color-danger)' : 'var(--color-good)'}
         />
       </div>
+      </SeccionDesplegable>
 
-      <section className="dashboard-all-orders">
-        <div className="section-header">
-          <h2 className="section-title">Tiempo promedio por etapa</h2>
-        </div>
+      <SeccionDesplegable {...propsSeccion('etapas')}>
         {stats.maxStageAvgDays === 0 ? (
           <EmptyState>Todavía no hay suficiente historial de cambios de estado para medir esto.</EmptyState>
         ) : (
@@ -154,12 +240,9 @@ function EstadisticasPageContent() {
             ))}
           </div>
         )}
-      </section>
+      </SeccionDesplegable>
 
-      <section className="dashboard-all-orders">
-        <div className="section-header">
-          <h2 className="section-title">Desglose por tipo de orden</h2>
-        </div>
+      <SeccionDesplegable {...propsSeccion('tipos')}>
         {stats.typeBreakdown.length === 0 ? (
           <EmptyState>Todavía no hay órdenes entregadas para desglosar por tipo.</EmptyState>
         ) : (
@@ -186,13 +269,12 @@ function EstadisticasPageContent() {
             </table>
           </div>
         )}
-      </section>
+      </SeccionDesplegable>
 
-      {stats.monthlyTrend.length > 0 && (
-        <section className="dashboard-all-orders">
-          <div className="section-header">
-            <h2 className="section-title">Tendencia mensual (entregadas)</h2>
-          </div>
+      <SeccionDesplegable {...propsSeccion('tendencia')}>
+        {stats.monthlyTrend.length === 0 ? (
+          <EmptyState>Todavía no hay órdenes entregadas para ver la tendencia.</EmptyState>
+        ) : (
           <div className="month-bars">
             {stats.monthlyTrend.map((m) => (
               <div key={m.key} className="month-bar">
@@ -210,14 +292,10 @@ function EstadisticasPageContent() {
               </div>
             ))}
           </div>
-        </section>
-      )}
+        )}
+      </SeccionDesplegable>
 
-      <section className="dashboard-all-orders">
-        <div className="section-header">
-          <h2 className="section-title">Órdenes atrasadas ahora mismo</h2>
-          <span className="section-count">{stats.overdueOrders.length}</span>
-        </div>
+      <SeccionDesplegable {...propsSeccion('atrasadas')} contador={stats.overdueOrders.length}>
         {stats.overdueOrders.length === 0 ? (
           <EmptyState>Ninguna orden activa está atrasada en este momento 🎉</EmptyState>
         ) : (
@@ -251,7 +329,7 @@ function EstadisticasPageContent() {
             })}
           </div>
         )}
-      </section>
+      </SeccionDesplegable>
     </div>
   )
 }

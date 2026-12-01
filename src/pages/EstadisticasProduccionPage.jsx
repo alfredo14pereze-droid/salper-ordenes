@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import RequireRole from '../components/common/RequireRole'
 import { Loading, ErrorState, EmptyState } from '../components/common/States'
 import { TrendChart, LineChart } from '../components/produccion/StatsCharts'
-import TiemposEtapas from '../components/produccion/TiemposEtapas'
+import TiemposEtapas, { useTiemposEtapas } from '../components/produccion/TiemposEtapas'
 import { canViewProduccionMontos } from '../utils/permissions'
 import { textoVs, etiquetaPocasSemanas, baseMejora } from '../utils/produccionMejora'
 import {
@@ -16,6 +16,26 @@ import {
   statsDias,
 } from '../services/produccionService'
 import AyudaModulo from '../components/common/AyudaModulo'
+import ExportarBoton from '../components/common/ExportarBoton'
+import SeccionDesplegable, { IndiceSecciones } from '../components/common/SeccionDesplegable'
+import { useDesplegables } from '../hooks/useDesplegables'
+import { textoRango } from '../utils/filtrosUrl'
+import { reporteVacio, textoFiltros } from '../utils/reporte'
+import { seccionesProduccion, todasLasSecciones } from '../utils/reportesEstadisticas'
+
+const SECCIONES = [
+  { id: 'kpis', titulo: 'Resumen de la semana' },
+  { id: 'tendencia', titulo: 'Tendencia semanal' },
+  { id: 'premios', titulo: 'Premios como % del valor generado' },
+  { id: 'niveles', titulo: 'Distribución por nivel de bono meta' },
+  { id: 'destacados', titulo: 'Destacados' },
+  { id: 'prendas', titulo: 'Valor generado por prenda' },
+  { id: 'operaciones', titulo: 'Top 10 operaciones' },
+  { id: 'dias', titulo: 'Producción por día de la semana' },
+  { id: 'tiempos', titulo: 'Tiempos reales por etapa' },
+]
+// Lo único que no depende del detalle que se pide aparte al servidor.
+const SIN_DETALLE = ['kpis', 'tendencia', 'premios']
 
 // V72 — Estadísticas de producción: mismo estilo/estructura que Estadísticas (tarjetas .stat-card,
 // barras .stage-bars / .month-bars, tablas .stats-table). TODO el cálculo viene de Supabase
@@ -56,19 +76,18 @@ function StatCard({ label, value, hint, color, badge }) {
   )
 }
 
-function Seccion({ titulo, children, nota }) {
+function Seccion({ children, nota, ...props }) {
   return (
-    <section className="dashboard-all-orders">
-      <div className="section-header">
-        <h2 className="section-title">{titulo}</h2>
-      </div>
+    <SeccionDesplegable {...props}>
       {nota && <p className="template-hint">{nota}</p>}
       {children}
-    </section>
+    </SeccionDesplegable>
   )
 }
 
 function Contenido() {
+  const control = useDesplegables('estadisticas-produccion', SECCIONES)
+  const tiempos = useTiemposEtapas()
   const [operadoras, setOperadoras] = useState([])
   const [operadoraId, setOperadoraId] = useState('')
   const [todas, setTodas] = useState([])
@@ -172,10 +191,48 @@ function Contenido() {
     : 'Todavía no hay semanas capturadas en el sistema: el detalle por operación aparecerá desde la primera semana que se capture. Las semanas importadas del Excel solo tienen totales por persona.'
   const operadoraNombre = operadoras.find((o) => o.id === operadoraId)?.nombre
 
+  const porId = seccionesProduccion({
+    sel,
+    anterior: idxSel > 0 ? todas[idxSel - 1] : null,
+    rango,
+    detalle,
+    info,
+    conDestacados: !operadoraId,
+    textos: { estado: (e) => ESTADO[e] || e, origen: (o) => ORIGEN[o] || o, mejoraVs: textoVs, base: baseMejora },
+  })
+  const filtrosTexto = textoFiltros([['Semanas', textoRango(desde, hasta)], ['Operadora', operadoraNombre]])
+  // Tiempos trae sus propios filtros; en "Descargar todo" van los dos.
+  const filtrosTodo = [filtrosTexto, tiempos.textoDeFiltros && `Tiempos por etapa: ${tiempos.textoDeFiltros.replace('Filtros: ', '')}`]
+    .filter(Boolean).join(' | ')
+  const seccionesTodo = [...todasLasSecciones(porId, SECCIONES), ...tiempos.secciones]
+  const reporte = (titulo, secciones, subtitulo = filtrosTexto) => ({ titulo, subtitulo, generado: new Date(), secciones })
+  const propsSeccion = (id) => {
+    const titulo = SECCIONES.find((x) => x.id === id).titulo
+    const secciones = porId[id]
+    return {
+      control,
+      id,
+      titulo,
+      exportar: secciones && {
+        nombreArchivo: `Producción - ${titulo}`,
+        cargando: cargandoDetalle && !SIN_DETALLE.includes(id),
+        vacio: reporteVacio({ secciones }),
+        obtenerReporte: () => reporte(titulo, secciones),
+      },
+    }
+  }
+
   return (
     <div className="page">
       <div className="section-header">
         <h2 className="section-title">Estadísticas de producción <AyudaModulo id="estadisticas-produccion" /></h2>
+        <ExportarBoton
+          etiqueta="Descargar todo"
+          nombreArchivo="Estadísticas de producción"
+          cargando={cargandoDetalle || tiempos.cargando}
+          vacio={reporteVacio({ secciones: seccionesTodo })}
+          obtenerReporte={() => reporte('Estadísticas de producción', seccionesTodo, filtrosTodo)}
+        />
       </div>
       <p className="page-subtitle">
         Valor generado y premios por semana (miércoles a martes). Valor generado no es el sueldo. Solo lectura: todo se calcula en el servidor.
@@ -237,8 +294,13 @@ function Contenido() {
       </div>
       {operadoraNombre && <p className="template-hint">Mostrando solo a {operadoraNombre}.</p>}
 
+      <IndiceSecciones control={control} />
+
       {/* 1) KPIs de la semana seleccionada */}
-      {sel && (
+      <Seccion {...propsSeccion('kpis')}>
+      {!sel ? (
+        <EmptyState>No hay semanas en el rango elegido.</EmptyState>
+      ) : (
         <>
           <p className="template-hint">
             Semana del {dia(sel.fecha_inicio)} al {dia(sel.fecha_fin)} ({ESTADO[sel.estado]}
@@ -264,9 +326,10 @@ function Contenido() {
           {preliminar && <p className="produccion__aviso">Semana {ESTADO[sel.estado]}: los premios son una vista previa y pueden cambiar hasta aprobar la semana.</p>}
         </>
       )}
+      </Seccion>
 
       {/* 2) Tendencia */}
-      <Seccion titulo="Tendencia semanal" nota="Valor generado total y total de premios por semana.">
+      <Seccion {...propsSeccion('tendencia')} nota="Valor generado total y total de premios por semana.">
         {rango.length === 0 ? (
           <EmptyState>No hay semanas en el rango elegido.</EmptyState>
         ) : (
@@ -275,7 +338,7 @@ function Contenido() {
       </Seccion>
 
       {/* 3) Premios / valor generado (%) */}
-      <Seccion titulo="Premios como % del valor generado">
+      <Seccion {...propsSeccion('premios')}>
         {rango.every((r) => r.premios_pct == null) ? (
           <EmptyState>No hay semanas con producción en este rango para calcular el porcentaje.</EmptyState>
         ) : (
@@ -284,7 +347,7 @@ function Contenido() {
       </Seccion>
 
       {/* 4) Distribución por nivel de bono meta */}
-      <Seccion titulo="Distribución por nivel de bono meta" nota={sel ? `Semana del ${dia(sel.fecha_inicio)} al ${dia(sel.fecha_fin)}.` : undefined}>
+      <Seccion {...propsSeccion('niveles')} nota={sel ? `Semana del ${dia(sel.fecha_inicio)} al ${dia(sel.fecha_fin)}.` : undefined}>
         {cargandoDetalle ? (
           <Loading label="Calculando…" />
         ) : detalle.dist.every((d) => d.cantidad === 0) ? (
@@ -305,7 +368,7 @@ function Contenido() {
       </Seccion>
 
       {/* 5) Destacados */}
-      <Seccion titulo="Destacados" nota={operadoraId ? 'Los destacados comparan a todas las operadoras: elige "Todas" para verlos.' : sel ? `Semana del ${dia(sel.fecha_inicio)} al ${dia(sel.fecha_fin)}. "Abajo de su promedio" = 10% o más por debajo del promedio de sus 4 semanas previas.` : undefined}>
+      <Seccion {...propsSeccion('destacados')} nota={operadoraId ? 'Los destacados comparan a todas las operadoras: elige "Todas" para verlos.' : sel ? `Semana del ${dia(sel.fecha_inicio)} al ${dia(sel.fecha_fin)}. "Abajo de su promedio" = 10% o más por debajo del promedio de sus 4 semanas previas.` : undefined}>
         {!operadoraId && detalle.dest && !cargandoDetalle && (
           <div className="pstat-cols">
             <div>
@@ -394,7 +457,7 @@ function Contenido() {
       </Seccion>
 
       {/* 6) Por prenda */}
-      <Seccion titulo="Valor generado por prenda" nota={notaOperacion}>
+      <Seccion {...propsSeccion('prendas')} nota={notaOperacion}>
         {cargandoDetalle ? (
           <Loading label="Calculando…" />
         ) : !hayDetalle ? (
@@ -415,7 +478,7 @@ function Contenido() {
       </Seccion>
 
       {/* 7) Top 10 operaciones */}
-      <Seccion titulo="Top 10 operaciones" nota={notaOperacion}>
+      <Seccion {...propsSeccion('operaciones')} nota={notaOperacion}>
         {cargandoDetalle ? (
           <Loading label="Calculando…" />
         ) : porPiezas.length === 0 ? (
@@ -459,7 +522,7 @@ function Contenido() {
       </Seccion>
 
       {/* 8) Por día de la semana */}
-      <Seccion titulo="Producción por día de la semana" nota={`Promedio por semana capturada del rango (de miércoles a martes). ${notaOperacion}`}>
+      <Seccion {...propsSeccion('dias')} nota={`Promedio por semana capturada del rango (de miércoles a martes). ${notaOperacion}`}>
         {cargandoDetalle ? (
           <Loading label="Calculando…" />
         ) : !hayDetalle ? (
@@ -481,7 +544,9 @@ function Contenido() {
       </Seccion>
 
       {/* 9) V139 — tiempos reales por etapa (orden_etapas); no depende de las semanas de premios */}
-      <TiemposEtapas />
+      <SeccionDesplegable {...propsSeccion('tiempos')}>
+        <TiemposEtapas datos={tiempos} />
+      </SeccionDesplegable>
     </div>
   )
 }

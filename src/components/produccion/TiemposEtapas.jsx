@@ -15,9 +15,19 @@ import {
   rangoPeriodo,
   limitesPeriodo,
   hoyTorreon,
-  aCsv,
   MOTIVO_SIN_MEDIR,
 } from '../../utils/tiemposEtapas'
+import ExportarBoton from '../common/ExportarBoton'
+import SeccionDesplegable, { IndiceSecciones } from '../common/SeccionDesplegable'
+import { useDesplegables } from '../../hooks/useDesplegables'
+import { reporteVacio, textoFiltros } from '../../utils/reporte'
+import { seccionesTiempos, todasLasSecciones } from '../../utils/reportesEstadisticas'
+
+const SECCIONES = [
+  { id: 'etapa', titulo: 'Por etapa' },
+  { id: 'operario', titulo: 'Por operario' },
+  { id: 'detalle', titulo: 'Detalle' },
+]
 
 const ORDEN_ETAPAS = ['impresion', 'sublimado', 'descosido', 'corte', 'produccion', 'reflejante', 'bordado', 'impresion_prenda', 'terminado']
 const PERIODOS = [
@@ -79,11 +89,9 @@ function TablaResumen({ titulo, filas, nombre }) {
   )
 }
 
-// V139 — Tiempos reales por etapa (sección de Estadísticas de producción).
-// Sale de orden_etapas: lo que marcan las estaciones con Iniciar / Terminar.
-// El tiempo es HÁBIL (8:00 a 18:00, lunes a viernes, sin descontar comida).
-// Todavía no hay tiempo estándar por etapa: se muestran solo tiempos reales.
-export default function TiemposEtapas() {
+// Datos y filtros de "Tiempos reales por etapa". Viven en la página (no en la
+// sección) para que "Descargar todo" los incluya aunque la sección esté cerrada.
+export function useTiemposEtapas() {
   const [periodo, setPeriodo] = useState('semana')
   const [desde, setDesde] = useState(() => rangoPeriodo('semana').desde)
   const [hasta, setHasta] = useState(() => hoyTorreon())
@@ -147,60 +155,59 @@ export default function TiemposEtapas() {
   const porOperario = useMemo(() => resumenPorOperario(filas), [filas])
   const textoRango = rangoValido ? `${formatDate(rango.desde)} – ${formatDate(rango.hasta)}` : ''
 
-  function detalleParaExportar() {
-    return filas.map((f) => [
-      f.folio,
-      f.cliente,
-      etiquetaEtapa(f.etapa),
-      nombreOperario(f.operarioId),
-      f.inicio ? formatDateTime(f.inicio) : '',
-      formatDateTime(f.fin),
-      f.minutos == null ? '' : Math.round(f.minutos),
-      f.piezas || '',
-      f.minutos != null && f.piezas ? (f.minutos / f.piezas).toFixed(2) : '',
-      f.motivo ? MOTIVO_SIN_MEDIR[f.motivo] : '',
-    ])
-  }
-  const ENCABEZADOS = ['Folio', 'Cliente', 'Etapa', 'Operario', 'Inicio', 'Fin', 'Minutos hábiles', 'Piezas', 'Minutos por pieza', 'Sin medir']
+  const nombreEtapa = (e) => etiquetaEtapa(e) + (e === 'impresion_prenda' ? ' (prenda)' : '')
+  const listo = rangoValido && !loading && !error
+  const porId = seccionesTiempos({
+    porEtapa: listo ? porEtapa : [],
+    porOperario: listo ? porOperario : [],
+    filas: !listo ? [] : filas.map((f) => ({
+      ...f,
+      inicioTexto: f.inicio ? formatDateTime(f.inicio) : '',
+      finTexto: formatDateTime(f.fin),
+    })),
+    etapa: nombreEtapa,
+    operario: nombreOperario,
+    motivo: (m) => MOTIVO_SIN_MEDIR[m],
+  })
+  const textoDeFiltros = textoFiltros([
+    ['Fecha de término', textoRango],
+    ['Operario', operario && nombreOperario(operario === '-' ? '' : operario)],
+    ['Etapa', etapa && nombreEtapa(etapa)],
+  ])
 
-  function descargarCsv() {
-    const blob = new Blob(['﻿' + aCsv(ENCABEZADOS, detalleParaExportar())], { type: 'text/csv;charset=utf-8' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `tiempos-etapas_${rango.desde}_${rango.hasta}.csv`
-    a.click()
-    URL.revokeObjectURL(url)
+  return {
+    periodo, setPeriodo, desde, setDesde, hasta, setHasta, operario, setOperario, etapa, setEtapa,
+    operarios, etapas, filas, total, porEtapa, porOperario, nombreOperario, nombreEtapa,
+    textoRango, rangoValido, loading, error, porId, textoDeFiltros,
+    cargando: rangoValido && loading,
+    secciones: todasLasSecciones(porId, SECCIONES),
   }
+}
 
-  function imprimir() {
-    const esc = (v) => String(v ?? '').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c])
-    const tabla = (cab, cuerpo) =>
-      `<table><thead><tr>${cab.map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${cuerpo
-        .map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`)
-        .join('')}</tbody></table>`
-    const cabResumen = ['Terminadas', 'Con tiempo', 'Promedio', 'Mediana', 'Más rápida', 'Más lenta', 'Por pieza']
-    const filaResumen = (f) => [f.terminadas, f.medidas, tiempo(f.promedio), tiempo(f.mediana), tiempo(f.minimo), tiempo(f.maximo), porPieza(f.minutosPorPieza)]
-    const w = window.open('', '_blank')
-    if (!w) return
-    w.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Tiempos por etapa ${esc(textoRango)}</title>
-<style>body{font:12px system-ui,sans-serif;margin:24px;color:#111}h1{font-size:18px;margin:0}h2{font-size:14px;margin:18px 0 6px}p{margin:4px 0;color:#555}
-table{border-collapse:collapse;width:100%}th,td{border:1px solid #bbb;padding:4px 6px;text-align:left}th{background:#eee}</style></head><body>
-<h1>SALPER · Tiempos reales por etapa</h1><p>${esc(textoRango)} · Tiempo hábil (8:00 a 18:00, lunes a viernes)</p>
-<h2>Por etapa</h2>${tabla(['Etapa', ...cabResumen], porEtapa.map((f) => [etiquetaEtapa(f.clave), ...filaResumen(f)]))}
-<h2>Por operario</h2>${tabla(['Operario', ...cabResumen], porOperario.map((f) => [nombreOperario(f.clave), ...filaResumen(f)]))}
-<h2>Detalle</h2>${tabla(ENCABEZADOS, detalleParaExportar())}
-</body></html>`)
-    w.document.close()
-    w.focus()
-    w.print()
+// V139 — Tiempos reales por etapa (sección de Estadísticas de producción).
+// Sale de orden_etapas: lo que marcan las estaciones con Iniciar / Terminar.
+// El tiempo es HÁBIL (8:00 a 18:00, lunes a viernes, sin descontar comida).
+// Todavía no hay tiempo estándar por etapa: se muestran solo tiempos reales.
+export default function TiemposEtapas({ datos }) {
+  const {
+    periodo, setPeriodo, desde, setDesde, hasta, setHasta, operario, setOperario, etapa, setEtapa,
+    operarios, etapas, filas, total, porEtapa, porOperario, nombreOperario, nombreEtapa,
+    textoRango, rangoValido, loading, error, porId, textoDeFiltros, cargando,
+  } = datos
+  const control = useDesplegables('tiempos-etapas', SECCIONES)
+  const reporte = (titulo, secciones) => ({ titulo, subtitulo: textoDeFiltros, generado: new Date(), secciones })
+  const propsSeccion = (id) => {
+    const titulo = porId[id][0].titulo
+    return {
+      control,
+      id,
+      titulo: SECCIONES.find((x) => x.id === id).titulo,
+      exportar: { nombreArchivo: titulo, cargando, vacio: reporteVacio({ secciones: porId[id] }), obtenerReporte: () => reporte(titulo, porId[id]) },
+    }
   }
 
   return (
-    <section className="dashboard-all-orders tiempos-etapas">
-      <div className="section-header">
-        <h2 className="section-title">Tiempos reales por etapa</h2>
-      </div>
+    <div className="tiempos-etapas">
       <p className="template-hint">
         Lo que marcan las estaciones con Iniciar y Terminar, por fecha en que se terminó la etapa. El tiempo es hábil: de 8:00 a 18:00, de lunes a
         viernes, sin descontar la comida. Todavía no hay tiempo estándar por etapa; aquí solo van los tiempos reales.
@@ -253,12 +260,12 @@ table{border-collapse:collapse;width:100%}th,td{border:1px solid #bbb;padding:4p
           </select>
         </label>
         <div className="revision__acciones">
-          <button type="button" className="btn btn--secondary btn--small" disabled={!filas.length} onClick={imprimir}>
-            Imprimir
-          </button>
-          <button type="button" className="btn btn--secondary btn--small" disabled={!filas.length} onClick={descargarCsv}>
-            Descargar CSV
-          </button>
+          <ExportarBoton
+            nombreArchivo="Tiempos por etapa"
+            cargando={cargando}
+            vacio={reporteVacio({ secciones: todasLasSecciones(porId, SECCIONES) })}
+            obtenerReporte={() => reporte('Tiempos reales por etapa', todasLasSecciones(porId, SECCIONES))}
+          />
         </div>
       </div>
       {textoRango && <p className="pstat-sub">{textoRango}</p>}
@@ -286,17 +293,16 @@ table{border-collapse:collapse;width:100%}th,td{border:1px solid #bbb;padding:4p
             </p>
           )}
 
-          <h3 className="section-title section-title--small">Por etapa</h3>
-          <div className="tiempos-etapas__scroll">
-            <TablaResumen titulo="Etapa" filas={porEtapa} nombre={(e) => etiquetaEtapa(e) + (e === 'impresion_prenda' ? ' (prenda)' : '')} />
-          </div>
+          <IndiceSecciones control={control} />
+          <SeccionDesplegable {...propsSeccion('etapa')}>
+            <TablaResumen titulo="Etapa" filas={porEtapa} nombre={nombreEtapa} />
+          </SeccionDesplegable>
 
-          <h3 className="section-title section-title--small">Por operario</h3>
-          <div className="tiempos-etapas__scroll">
+          <SeccionDesplegable {...propsSeccion('operario')}>
             <TablaResumen titulo="Operario" filas={porOperario} nombre={nombreOperario} />
-          </div>
+          </SeccionDesplegable>
 
-          <h3 className="section-title section-title--small">Detalle</h3>
+          <SeccionDesplegable {...propsSeccion('detalle')} contador={filas.length}>
           <div className="tiempos-etapas__scroll">
             <table className="stats-table">
               <thead>
@@ -329,8 +335,9 @@ table{border-collapse:collapse;width:100%}th,td{border:1px solid #bbb;padding:4p
               </tbody>
             </table>
           </div>
+          </SeccionDesplegable>
         </>
       )}
-    </section>
+    </div>
   )
 }

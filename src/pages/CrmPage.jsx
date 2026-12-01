@@ -14,6 +14,7 @@ import EstatusModal from '../components/crm/EstatusModal'
 import CrmTablero from '../components/crm/CrmTablero'
 import CrmPanel from '../components/crm/CrmPanel'
 import RegistrarContactoModal from '../components/crm/RegistrarContactoModal'
+import { textoFiltros } from '../utils/reporte'
 import { CrmEstadisticas, CrmKpis, nombreMes } from '../components/crm/CrmEstadisticas'
 import '../components/crm/crm.css'
 import AyudaModulo from '../components/common/AyudaModulo'
@@ -153,6 +154,14 @@ function Crm() {
   if (error) return <ErrorState error={error} onRetry={cargar} />
   if (!datos) return <Loading label="Cargando prospectos…" />
 
+  // Los filtros que sí entran a las cifras (el de estatus es solo de la lista).
+  const filtrosTexto = textoFiltros([
+    ['Mes', mes && nombreMes(mes)],
+    ['Búsqueda', busca.trim()],
+    ['Segmento', fSegmento && CRM_SEGMENTOS.find((s) => s.key === fSegmento)?.label],
+    ['Responsable', fResp && (fResp === 'sin' ? 'Sin responsable' : usuarios.nombre(fResp))],
+  ])
+
   const hayFiltros = busca || (vista === 'lista' && fEstatus) || fSegmento || fResp
 
   return (
@@ -266,7 +275,7 @@ function Crm() {
       ) : vista === 'tablero' ? (
         <CrmTablero filas={visibles} usuarios={usuarios} hoy={hoy} onMover={moverA} />
       ) : vista === 'estadisticas' ? (
-        st && <CrmEstadisticas st={st} usuarios={usuarios} />
+        st && <CrmEstadisticas st={st} usuarios={usuarios} filtros={filtrosTexto} />
       ) : visibles.length === 0 ? (
         <EmptyState>Ningún prospecto coincide con la búsqueda.</EmptyState>
       ) : (

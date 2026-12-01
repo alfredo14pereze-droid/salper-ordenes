@@ -8,6 +8,13 @@ import { historialValores, fetchOperadorasTodas, revisionSemana, prodRankingSema
 import { agruparSemanas, estadisticasOperadora, serieOperadora, UMBRAL_CAMBIO_PCT } from '../utils/produccionStats'
 import { buildProduccionOperadorasPdfBlob, buildProduccionRankingPdfBlob, produccionPdfFileName } from '../utils/generateProduccionPdf'
 import AyudaModulo from '../components/common/AyudaModulo'
+import SeccionDesplegable from '../components/common/SeccionDesplegable'
+import { useDesplegables } from '../hooks/useDesplegables'
+import { textoRango } from '../utils/filtrosUrl'
+import { textoFiltros } from '../utils/reporte'
+import { fechaDia } from '../utils/reportesEstadisticas'
+
+const SECCIONES = [{ id: 'operadoras', titulo: 'Operadoras' }]
 
 // V70 — Dashboard de producción (admin_general / admin_fabrica): una fila por operadora con su semana
 // actual vs anterior vs promedio de las 4 anteriores, mejor semana y una clasificación simple; más los
@@ -33,6 +40,7 @@ const CLASE = { 'Arriba de su promedio': 'arriba', 'En su promedio': 'igual', 'A
 function Dashboard() {
   const { role } = useAuth()
   const soloRanking = role === 'captura_produccion'
+  const control = useDesplegables('produccion-dashboard', SECCIONES)
   const [semanas, setSemanas] = useState([])
   const [operadoras, setOperadoras] = useState([])
   const [idx, setIdx] = useState(0)
@@ -97,6 +105,23 @@ function Dashboard() {
     setGenerando(false)
   }
 
+  // Las mismas columnas que se ven en la tabla: sin premios ni bonos, para
+  // que captura_produccion no se lleve nada que su pantalla no muestra.
+  const obtenerReporte = () => ({
+    titulo: 'Producción por operadora',
+    subtitulo: textoFiltros([['Semana', textoRango(semana.fecha_inicio, semana.fecha_fin)], ['Semana sin aprobar, cifras provisionales', semana.estado !== 'aprobada']]),
+    generado: new Date(),
+    secciones: [{
+      titulo: 'Operadoras',
+      columnas: ['Núm.', 'Operadora', 'Semana actual ($)', 'Semana anterior ($)', 'Promedio 4 sem. ($)', 'Cambio (%)', 'Mejor semana ($)', 'Mejor semana: al', 'Sem. con datos', 'Clasificación'],
+      filas: filas.map(({ op, st }) => [
+        op.numero_operadora, `${op.nombre}${op.participa_bonos ? '' : ' (sin bonos)'}`, st.actual, st.anterior,
+        st.promedio4 == null ? null : Math.round(st.promedio4 * 100) / 100,
+        st.cambioPct == null ? null : Math.round(st.cambioPct), st.mejor?.valor, st.mejor ? fechaDia(st.mejor.fecha_fin) : null, st.conDatos, st.clasificacion,
+      ]),
+    }],
+  })
+
   if (loading) return <Loading label="Cargando producción…" />
   if (error) return <ErrorState error={error} onRetry={() => window.location.reload()} />
   if (!semana) return <p className="page">Todavía no hay semanas de producción.</p>
@@ -134,6 +159,13 @@ function Dashboard() {
       {errImp && <p className="form-error">{errImp}</p>}
       {semana.estado !== 'aprobada' && <p className="template-hint">Semana sin aprobar: cifras provisionales; los premios de los imprimibles son una vista previa.</p>}
 
+      <SeccionDesplegable
+        control={control}
+        id="operadoras"
+        titulo="Operadoras"
+        contador={filas.length}
+        exportar={{ nombreArchivo: 'Producción por operadora', vacio: filas.length === 0, obtenerReporte }}
+      >
       <div className="revision__tabla-wrap">
         <table className="simple-table revision__tabla">
           <thead>
@@ -179,6 +211,7 @@ function Dashboard() {
           </tbody>
         </table>
       </div>
+      </SeccionDesplegable>
 
       {preview && <PdfPreviewModal blob={preview.blob} fileName={preview.fileName} onClose={() => setPreview(null)} />}
     </div>

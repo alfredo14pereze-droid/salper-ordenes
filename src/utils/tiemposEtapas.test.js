@@ -1,7 +1,7 @@
 // node --test src/utils/tiemposEtapas.test.js
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { medirEtapa, resumenPorEtapa, resumenPorOperario, rangoPeriodo, limitesPeriodo, hoyTorreon, aCsv } from './tiemposEtapas.js'
+import { medirEtapa, resumenPorEtapa, resumenPorOperario, rangoPeriodo, limitesPeriodo, hoyTorreon } from './tiemposEtapas.js'
 
 const t = (fecha, hora) => `${fecha}T${hora}:00-06:00` // 2026-10-05 es lunes
 
@@ -44,8 +44,4 @@ test('periodos', () => {
   })
   // 03:00Z del día 8 todavía es día 7 en Torreón
   assert.equal(hoyTorreon(new Date('2026-10-08T03:00:00Z')), '2026-10-07')
-})
-
-test('csv', () => {
-  assert.equal(aCsv(['a', 'b'], [['x, y', 'di "hola"'], [1, null]]), 'a,b\r\n"x, y","di ""hola"""\r\n1,')
 })

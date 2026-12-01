@@ -1,6 +1,18 @@
 import { MESES } from '../../utils/crm'
 import { montoCorto, pctTexto } from '../../utils/crmStats'
 import { formatDate } from '../../utils/dates'
+import ExportarBoton from '../common/ExportarBoton'
+import SeccionDesplegable, { IndiceSecciones } from '../common/SeccionDesplegable'
+import { useDesplegables } from '../../hooks/useDesplegables'
+import { reporteVacio } from '../../utils/reporte'
+import { seccionesCrm, todasLasSecciones } from '../../utils/reportesEstadisticas'
+
+const SECCIONES = [
+  { id: 'embudo', titulo: 'Embudo' },
+  { id: 'semanas', titulo: 'Contactos por semana' },
+  { id: 'personas', titulo: 'Contactos por persona' },
+  { id: 'motivos', titulo: 'Por qué se pierden' },
+]
 
 export function nombreMes(ym) {
   const [y, m] = ym.split('-')
@@ -86,14 +98,35 @@ export function CrmKpis({ st }) {
 }
 
 // Pestaña "Estadísticas": embudo, contactos por semana y por persona, motivos de pérdida.
-export function CrmEstadisticas({ st, usuarios }) {
+// `filtros`: el subtítulo con los filtros activos, para lo que se descarga.
+export function CrmEstadisticas({ st, usuarios, filtros }) {
+  const control = useDesplegables('crm-estadisticas', SECCIONES)
+  const porId = seccionesCrm(st, usuarios.nombre)
+  const reporte = (titulo, secciones) => ({ titulo, subtitulo: filtros, generado: new Date(), secciones })
+  const propsSeccion = (id) => {
+    const titulo = SECCIONES.find((x) => x.id === id).titulo
+    return {
+      control,
+      id,
+      titulo,
+      exportar: { nombreArchivo: `CRM - ${titulo}`, vacio: reporteVacio({ secciones: porId[id] }), obtenerReporte: () => reporte(`CRM: ${titulo}`, porId[id]) },
+    }
+  }
   const maxEmbudo = Math.max(...st.embudo.map((e) => e.n), 1)
   const maxSemana = Math.max(...st.semanas.map((s) => s.n), 1)
   const maxUsuario = Math.max(...st.porUsuario.map((u) => u.n), 1)
   return (
-    <div className="crm-stats">
-      <section className="card crm-card">
-        <h3 className="crm-card__titulo">Embudo</h3>
+    <div>
+      <div className="acciones-titulo">
+        <ExportarBoton
+          etiqueta="Descargar todo"
+          nombreArchivo="CRM - Estadísticas"
+          vacio={st.total === 0}
+          obtenerReporte={() => reporte('CRM: Estadísticas', [...porId.cifras, ...todasLasSecciones(porId, SECCIONES)])}
+        />
+      </div>
+      <IndiceSecciones control={control} />
+      <SeccionDesplegable {...propsSeccion('embudo')}>
         <p className="crm-muted crm-stats__nota">Cuántos prospectos hay en cada estatus.</p>
         <ul className="crm-barras">
           {st.embudo.map((e) => (
@@ -109,10 +142,9 @@ export function CrmEstadisticas({ st, usuarios }) {
             </li>
           ))}
         </ul>
-      </section>
+      </SeccionDesplegable>
 
-      <section className="card crm-card">
-        <h3 className="crm-card__titulo">Contactos registrados por semana</h3>
+      <SeccionDesplegable {...propsSeccion('semanas')}>
         <p className="crm-muted crm-stats__nota">Llamadas, correos, visitas y notas de la bitácora ({st.actividades} en total).</p>
         {st.semanas.length === 0 ? (
           <p className="crm-muted">Sin contactos registrados.</p>
@@ -127,10 +159,9 @@ export function CrmEstadisticas({ st, usuarios }) {
             ))}
           </div>
         )}
-      </section>
+      </SeccionDesplegable>
 
-      <section className="card crm-card">
-        <h3 className="crm-card__titulo">Contactos por persona</h3>
+      <SeccionDesplegable {...propsSeccion('personas')}>
         {st.porUsuario.length === 0 ? (
           <p className="crm-muted">Sin contactos registrados.</p>
         ) : (
@@ -146,10 +177,9 @@ export function CrmEstadisticas({ st, usuarios }) {
             ))}
           </ul>
         )}
-      </section>
+      </SeccionDesplegable>
 
-      <section className="card crm-card">
-        <h3 className="crm-card__titulo">Por qué se pierden</h3>
+      <SeccionDesplegable {...propsSeccion('motivos')}>
         {st.motivos.length === 0 ? (
           <p className="crm-muted">Todavía no hay prospectos perdidos.</p>
         ) : (
@@ -162,7 +192,7 @@ export function CrmEstadisticas({ st, usuarios }) {
             ))}
           </ul>
         )}
-      </section>
+      </SeccionDesplegable>
     </div>
   )
 }

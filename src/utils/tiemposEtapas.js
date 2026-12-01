@@ -101,13 +101,3 @@ export function rangoPeriodo(tipo, hoy = hoyTorreon()) {
 export function limitesPeriodo({ desde, hasta }) {
   return { desdeIso: `${desde}T00:00:00-06:00`, hastaIso: `${sumarDias(hasta, 1)}T00:00:00-06:00` }
 }
-
-// --- CSV ---
-
-export function aCsv(encabezados, filas) {
-  const celda = (v) => {
-    const s = v == null ? '' : String(v)
-    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
-  }
-  return [encabezados, ...filas].map((r) => r.map(celda).join(',')).join('\r\n')
-}
