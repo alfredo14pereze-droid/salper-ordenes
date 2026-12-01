@@ -1,3 +1,5 @@
+import ExportarBoton from '../components/common/ExportarBoton'
+import { reporteTareasPorPersona } from '../utils/reportesPantallas'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import RequireRole from '../components/common/RequireRole'
@@ -220,6 +222,11 @@ function TareasContent() {
               <div><strong>{resumenX.hechas}</strong> Hechas</div>
               <div><strong>{resumenX.pendientes}</strong> Pendientes</div>
               <div className={resumenX.vencidas ? 'tareas-persona__vencidas' : ''}><strong>{resumenX.vencidas}</strong> Vencidas</div>
+            </div>
+          )}
+          {tablaPersonas && tablaPersonas.length > 0 && (
+            <div className="acciones-titulo">
+              <ExportarBoton compacto nombreArchivo="Tareas por persona" obtenerReporte={() => reporteTareasPorPersona(tablaPersonas)} />
             </div>
           )}
           {tablaPersonas && tablaPersonas.length > 0 && (

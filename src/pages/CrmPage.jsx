@@ -1,3 +1,5 @@
+import ExportarBoton from '../components/common/ExportarBoton'
+import { reporteProspectos } from '../utils/reportesPantallas'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import RequireRole from '../components/common/RequireRole'
@@ -279,7 +281,27 @@ function Crm() {
       ) : visibles.length === 0 ? (
         <EmptyState>Ningún prospecto coincide con la búsqueda.</EmptyState>
       ) : (
-        <ListaTabla filas={visibles} usuarios={usuarios} hoy={hoy} />
+        <>
+          <div className="acciones-titulo">
+            <ExportarBoton
+              compacto
+              nombreArchivo="CRM - Prospectos"
+              obtenerReporte={() => reporteProspectos(visibles, {
+                estatus: (k) => CRM_ESTATUS.find((x) => x.key === k)?.label || k,
+                responsable: usuarios.nombre,
+                seguimiento: (e, proximo) => (proximo ? (proximo.fecha < hoy ? 'Vencido' : '') : estaAbierto(e.estatus) ? 'Sin seguimiento' : ''),
+                // El mes es solo de las cifras: no filtra esta lista.
+                filtros: [
+                  ['Búsqueda', busca.trim()],
+                  ['Estatus', fEstatus && CRM_ESTATUS.find((x) => x.key === fEstatus)?.label],
+                  ['Segmento', fSegmento && CRM_SEGMENTOS.find((x) => x.key === fSegmento)?.label],
+                  ['Responsable', fResp && (fResp === 'sin' ? 'Sin responsable' : usuarios.nombre(fResp))],
+                ],
+              })}
+            />
+          </div>
+          <ListaTabla filas={visibles} usuarios={usuarios} hoy={hoy} />
+        </>
       )}
 
       {nuevo && (

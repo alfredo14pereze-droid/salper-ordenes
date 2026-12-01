@@ -5,6 +5,10 @@ import { Loading, ErrorState, EmptyState } from '../components/common/States'
 import { useInventarioCatalogos } from '../hooks/useInventario'
 import { fetchReporteMovimientos } from '../services/inventarioService'
 import { formatTalla } from '../utils/inventarioTallas'
+import ExportarBoton from '../components/common/ExportarBoton'
+import { textoRango } from '../utils/filtrosUrl'
+import { avisoTope } from '../utils/reporte'
+import { reporteMovimientosInventario } from '../utils/reportesPantallas'
 import AyudaModulo from '../components/common/AyudaModulo'
 
 // V119 — Reporte global de movimientos: a diferencia del historial por
@@ -106,9 +110,27 @@ function InventarioMovimientosContent() {
     <div className="page">
       <div className="new-order-header">
         <h2 className="section-title">Movimientos de inventario <AyudaModulo id="inventario-movimientos" /></h2>
-        <Link to="/inventario" className="btn btn--ghost btn--small">
-          ← Inventario
-        </Link>
+        <div className="acciones-titulo">
+          <ExportarBoton
+            compacto
+            nombreArchivo="Movimientos de inventario"
+            cargando={loading || loadingCatalogos}
+            vacio={Boolean(error) || filas.length === 0}
+            obtenerReporte={() => reporteMovimientosInventario(filas, {
+              tipo: (t) => TIPO_LABEL[t] || t,
+              filtros: [
+                ['Fechas', textoRango(toInputValue(desde), toInputValue(addDays(hasta, -1)))],
+                ['Tipo', tipo && (TIPO_LABEL[tipo] || tipo)],
+                ['Sección', secciones.find((x) => x.id === seccionId)?.nombre],
+                ['Ubicación', ubicaciones.find((x) => x.id === ubicacionId)?.nombre],
+                [avisoTope(filas), Boolean(avisoTope(filas))],
+              ],
+            })}
+          />
+          <Link to="/inventario" className="btn btn--ghost btn--small">
+            ← Inventario
+          </Link>
+        </div>
       </div>
       <p className="page-subtitle">Entradas, salidas, ajustes y conteos de todas las secciones, en un rango de fechas.</p>
 
@@ -186,6 +208,7 @@ function InventarioMovimientosContent() {
         </p>
       )}
 
+      {!loading && avisoTope(filas) && <p className="form-error">{avisoTope(filas)}.</p>}
       {loading && <Loading label="Cargando movimientos…" />}
       {error && <ErrorState error={error} onRetry={cargar} />}
       {!loading && !error && filas.length === 0 && <EmptyState>No hay movimientos en este rango.</EmptyState>}

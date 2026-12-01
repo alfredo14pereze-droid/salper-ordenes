@@ -1,3 +1,7 @@
+import ExportarBoton from '../common/ExportarBoton'
+import { textoRango } from '../../utils/filtrosUrl'
+import { avisoTope } from '../../utils/reporte'
+import { reporteFrisaMovimientos } from '../../utils/reportesPantallas'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Loading, ErrorState } from '../common/States'
 import { fetchMovimientosVista } from '../../services/frisaRestockService'
@@ -38,6 +42,7 @@ export default function FrisaMovimientos() {
   useEffect(() => { cargar() }, [cargar])
 
   const todos = useMemo(() => (datos ? armarMovimientos(datos) : []), [datos])
+  const tope = datos ? avisoTope(datos.movs) || avisoTope(datos.lisaMovs) : ''
   const lista = useMemo(() => {
     const busca = buscadorProducto(texto)
     const t = texto.trim().toLowerCase()
@@ -54,6 +59,19 @@ export default function FrisaMovimientos() {
           <h1 className="page-title">Frisa · movimientos <AyudaModulo id="frisa-movimientos" /></h1>
           <p className="page-subtitle">Cada entrada y salida del inventario con su motivo: entregas de las órdenes de compra, órdenes de taller que se subieron a bodega, compras recibidas y ajustes (por conteo o por la revisión de Microsip).</p>
         </div>
+        <ExportarBoton
+          compacto
+          nombreArchivo="Frisa - Movimientos"
+          cargando={cargando}
+          vacio={Boolean(error) || !lista.length}
+          obtenerReporte={() => reporteFrisaMovimientos(lista, [
+            ['Fechas', textoRango(rango.desde, rango.hasta)],
+            ['Inventario', que === 'lisa' ? 'Playera lisa (anaquel)' : 'Bodega (prendas terminadas)'],
+            ['Movimiento', grupo && GRUPOS.find(([k]) => k === grupo)?.[1]],
+            ['Búsqueda', texto.trim()],
+            [tope, Boolean(tope)],
+          ])}
+        />
       </div>
 
       <div className="frisa-form__fila frisa-reportes__rango">
@@ -72,6 +90,7 @@ export default function FrisaMovimientos() {
         ))}
       </div>
 
+      {!cargando && tope && <p className="form-error">{tope}.</p>}
       {cargando && <Loading />}
       {error && <ErrorState error={error} onRetry={cargar} />}
       {!cargando && !error && (
@@ -100,10 +119,9 @@ export default function FrisaMovimientos() {
                     ))}
                   </tbody>
                 </table>
-                {lista.length > 500 && <p className="frisa__sub">Se muestran los 500 más recientes; acorta las fechas para ver los demás.</p>}
+                {lista.length > 500 && <p className="frisa__sub">Se muestran los 500 más recientes; acorta las fechas para ver los demás (Descargar sí los trae todos).</p>}
               </div>
             )}
-          <p className="frisa__sub">Para PDF o Excel: Reportes → Movimientos del inventario.</p>
         </>
       )}
     </div>

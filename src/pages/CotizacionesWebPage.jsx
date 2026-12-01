@@ -1,3 +1,5 @@
+import ExportarBoton from '../components/common/ExportarBoton'
+import { reporteCotizacionesWeb } from '../utils/reportesPantallas'
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
 import RequireRole from '../components/common/RequireRole'
 import { Loading, ErrorState, EmptyState } from '../components/common/States'
@@ -67,9 +69,21 @@ function CotizacionesWeb() {
     <div className="page cotweb">
       <div className="section-header">
         <h2 className="section-title">Cotizaciones web <AyudaModulo id="cotizaciones-web" /></h2>
-        <button type="button" className="btn btn--ghost btn--small" onClick={cargar}>
-          Actualizar
-        </button>
+        <div className="acciones-titulo">
+          <button type="button" className="btn btn--ghost btn--small" onClick={cargar}>
+            Actualizar
+          </button>
+          <ExportarBoton
+            compacto
+            nombreArchivo="Cotizaciones web"
+            cargando={cargando}
+            vacio={Boolean(error) || visibles.length === 0}
+            obtenerReporte={() => {
+              const etiqueta = (k) => ESTADOS_COTIZACION_WEB.find((e) => e.key === k)?.label || k
+              return reporteCotizacionesWeb(visibles, { estado: etiqueta, filtros: [['Estado', filtro !== TODAS && etiqueta(filtro)]] })
+            }}
+          />
+        </div>
       </div>
       <p className="cotweb__ayuda">Solicitudes del formulario de cotización de salperdeportes.com.</p>
 

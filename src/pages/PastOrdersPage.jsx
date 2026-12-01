@@ -1,3 +1,5 @@
+import ExportarBoton from '../components/common/ExportarBoton'
+import { reporteOrdenesPasadas } from '../utils/reportesPantallas'
 import { coincideBusquedaOrden } from '../utils/ordenesBusqueda'
 import { useMemo, useState } from 'react'
 import { useOrders } from '../hooks/useOrders'
@@ -38,7 +40,18 @@ export default function PastOrdersPage() {
     <div className="page">
       <div className="section-header">
         <h2 className="section-title">Órdenes pasadas <AyudaModulo id="ordenes-pasadas" /></h2>
-        <span className="section-count">{filteredOrders.length} de {pastOrders.length}</span>
+        <div className="acciones-titulo">
+          <span className="section-count">{filteredOrders.length} de {pastOrders.length}</span>
+          <ExportarBoton
+            compacto
+            nombreArchivo="Órdenes pasadas"
+            vacio={filteredOrders.length === 0}
+            obtenerReporte={() => reporteOrdenesPasadas(filteredOrders, {
+              tipo: (k) => typesByKey[k]?.label || k,
+              filtros: [['Tipo', typeFilter && (typesByKey[typeFilter]?.label || typeFilter)], ['Búsqueda', search.trim()]],
+            })}
+          />
+        </div>
       </div>
       <p className="page-subtitle">Órdenes ya entregadas — se archivan aquí, nunca se borran.</p>
 

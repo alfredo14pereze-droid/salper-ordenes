@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import ImprimirCatalogo from './ImprimirCatalogo'
+import ExportarBoton from '../common/ExportarBoton'
+import { reporteReglas } from '../../utils/reportesPantallas'
 import { fetchReglas, guardarRegla } from '../../services/produccionService'
 import { useAuth } from '../../contexts/AuthContext'
 import { esFabricaSoloLectura } from '../../utils/permissions'
@@ -46,6 +48,7 @@ export default function ReglasAdmin() {
     <div>
       <div className="revision__acciones">
         <ImprimirCatalogo label="Imprimir reglas de premios" build={() => buildCatalogoReglasPdfBlob(reglas)} fileName={catalogoPdfFileName('reglas')} />
+        <ExportarBoton soloExcel compacto nombreArchivo="Reglas de premios" vacio={!reglas.length} obtenerReporte={() => reporteReglas(reglas, TIPOS)} />
       </div>
       {error && <p className="form-error">{error}</p>}
       {TIPOS.map((t) => (

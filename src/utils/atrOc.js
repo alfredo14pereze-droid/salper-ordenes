@@ -143,19 +143,14 @@ export function nivelFaltante(f) {
   return null
 }
 
-const csvCelda = (v) => {
-  const t = String(v ?? '')
-  return /[",\n;]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t
-}
-
-export function faltantesCSV(filas) {
-  const enc = ['Bata', 'Talla', 'Pendiente por surtir', 'Existencia', 'En taller', 'Faltante', 'Órdenes en taller']
-  const lineas = filas.map((f) => [
+export const seccionFaltantes = (filas) => ({
+  titulo: 'Qué nos falta',
+  columnas: ['Bata', 'Talla', 'Pendiente por surtir', 'Existencia', 'En taller', 'Faltante', 'Órdenes en taller'],
+  filas: filas.map((f) => [
     f.producto, f.talla, f.pendiente, f.existencia, f.en_taller, f.faltante,
     (f.en_taller_ordenes || []).map((o) => `${o.order_number || 's/folio'} (${o.cantidad})`).join(' / '),
-  ])
-  return '﻿' + [enc, ...lineas].map((l) => l.map(csvCelda).join(',')).join('\n') + '\n'
-}
+  ]),
+})
 
 // Cantidad que se propone surtir por línea: min(pendiente, existencia ≥ 0).
 export function cantidadPropuesta(l) {

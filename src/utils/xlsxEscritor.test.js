@@ -80,6 +80,7 @@ test('reporte: una hoja por sección, Resumen si hay kpis y Filtros si hay subt�
   assert.deepEqual(hojas[0].filas, [['Entregadas', 8]])
   assert.equal(reporteVacio(rep), false)
   assert.equal(reporteVacio({ secciones: [{ filas: [] }, {}] }), true)
+  assert.equal(reporteVacio({ kpis: [{ etiqueta: 'Órdenes', valor: 0 }], secciones: [{ filas: [] }] }), true)
   assert.equal(reporteVacio(null), true)
 })
 

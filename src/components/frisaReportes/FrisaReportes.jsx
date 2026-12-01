@@ -11,13 +11,15 @@ import { CONFIG_INICIAL, conNiveles } from '../../utils/frisaNiveles'
 import { calcularRestock } from '../../utils/frisaRestock'
 import { calcularLisas } from '../../utils/frisaLisas'
 import {
-  reporteInventario, reportePorSurtir, reporteMovimientos, reporteSurtidos, reporteRestock, reporteLisas, reporteCompras, reporteCSV, nombreArchivo,
+  reporteInventario, reportePorSurtir, reporteMovimientos, reporteSurtidos, reporteRestock, reporteLisas, reporteCompras, reporteParaExcel, nombreArchivo,
 } from '../../utils/frisaReportes'
+import { avisoTope } from '../../utils/reporte'
+import ExportarBoton from '../common/ExportarBoton'
 import AyudaModulo from '../common/AyudaModulo'
 
 const primeroDeMes = () => `${hoyISO().slice(0, 8)}01`
 
-// Reportes de Frisa para exportar en cualquier momento (CSV o PDF con vista previa).
+// Reportes de Frisa para exportar en cualquier momento (Excel o PDF con vista previa).
 export default function FrisaReportes() {
   const { role } = useAuth()
   const [datos, setDatos] = useState(null)
@@ -27,7 +29,6 @@ export default function FrisaReportes() {
   const [pdfBlob, setPdfBlob] = useState(null)
   const [pdfNombre, setPdfNombre] = useState('')
   const [trabajando, setTrabajando] = useState(null)
-  const [aviso, setAviso] = useState(null)
 
   const recargar = useCallback(async () => {
     const { data, error: e } = await fetchRestockTodo()
@@ -58,33 +59,21 @@ export default function FrisaReportes() {
     if (tipo === 'movimientos') {
       const { data, error: e } = await fetchMovimientos(rango.desde, rango.hasta)
       if (e) throw e
-      return reporteMovimientos(data.movs, data.lisaMovs, { ...datos, ...rango })
+      const rep = reporteMovimientos(data.movs, data.lisaMovs, { ...datos, ...rango })
+      const tope = avisoTope(data.movs) || avisoTope(data.lisaMovs)
+      return tope ? { ...rep, nota: `${tope}. ${rep.nota || ''}`.trim() } : rep
     }
     throw new Error('Reporte desconocido')
   }
 
-  async function exportar(tipo, formato) {
-    setTrabajando(`${tipo}-${formato}`)
-    setAviso(null)
+  async function verPdf(tipo) {
+    setTrabajando(tipo)
     try {
       const rep = await armar(tipo)
-      if (formato === 'csv') {
-        const url = URL.createObjectURL(new Blob([reporteCSV(rep)], { type: 'text/csv;charset=utf-8' }))
-        const a = document.createElement('a')
-        a.href = url
-        a.download = nombreArchivo(rep, 'csv')
-        document.body.appendChild(a)
-        a.click()
-        a.remove()
-        URL.revokeObjectURL(url)
-        setAviso(`Se descargó ${nombreArchivo(rep, 'csv')} (${rep.filas.length} renglones).`)
-      } else {
-        const generado = new Date().toLocaleString('es-MX', { dateStyle: 'long', timeStyle: 'short' })
-        setPdfNombre(nombreArchivo(rep, 'pdf'))
-        setPdfBlob(await pdf(<FrisaReportePdf rep={rep} generado={generado} />).toBlob())
-      }
+      const generado = new Date().toLocaleString('es-MX', { dateStyle: 'long', timeStyle: 'short' })
+      setPdfNombre(nombreArchivo(rep, 'pdf'))
+      setPdfBlob(await pdf(<FrisaReportePdf rep={rep} generado={generado} />).toBlob())
     } catch (e) {
-      setAviso(null)
       window.alert(e.message || 'No se pudo armar el reporte.')
     }
     setTrabajando(null)
@@ -105,10 +94,9 @@ export default function FrisaReportes() {
       <div className="frisa__encabezado">
         <div>
           <h1 className="page-title">Frisa · reportes <AyudaModulo id="frisa-reportes" /></h1>
-          <p className="page-subtitle">Exporta en cualquier momento: CSV (para Excel) o PDF con vista previa antes de descargar.</p>
+          <p className="page-subtitle">Exporta en cualquier momento: Excel o PDF con vista previa antes de descargar.</p>
         </div>
       </div>
-      {aviso && <p className="frisa__ok">{aviso}</p>}
 
       <div className="frisa-form__fila frisa-reportes__rango">
         <label><span className="field-label">Desde</span><input className="input" type="date" value={rango.desde} onChange={(e) => setRango({ ...rango, desde: e.target.value })} /></label>
@@ -129,12 +117,10 @@ export default function FrisaReportes() {
               <p className="frisa__sub">{desc}{usaFechas ? ` (${rango.desde || 'inicio'} a ${rango.hasta || 'hoy'})` : ''}</p>
             </div>
             <div className="frisa__botones">
-              <button type="button" className="btn btn--primary btn--small" disabled={!!trabajando} onClick={() => exportar(k, 'pdf')}>
-                {trabajando === `${k}-pdf` ? 'Armando…' : 'Ver PDF'}
+              <button type="button" className="btn btn--primary btn--small" disabled={!!trabajando} onClick={() => verPdf(k)}>
+                {trabajando === k ? 'Armando…' : 'Ver PDF'}
               </button>
-              <button type="button" className="btn btn--secondary btn--small" disabled={!!trabajando} onClick={() => exportar(k, 'csv')}>
-                {trabajando === `${k}-csv` ? 'Armando…' : 'Descargar CSV'}
-              </button>
+              <ExportarBoton soloExcel compacto nombreArchivo={`SALPER-Frisa-${titulo}`} obtenerReporte={async () => reporteParaExcel(await armar(k))} />
             </div>
           </div>
         ))}

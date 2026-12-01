@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import Modal from '../talleros/Modal'
 import ImprimirCatalogo from './ImprimirCatalogo'
+import ExportarBoton from '../common/ExportarBoton'
+import { reporteOperadoras } from '../../utils/reportesPantallas'
 import { fetchOperadorasTodas, guardarOperadora } from '../../services/produccionService'
 import { useAuth } from '../../contexts/AuthContext'
 import { esFabricaSoloLectura } from '../../utils/permissions'
@@ -54,6 +56,7 @@ export default function OperadorasAdmin() {
           </button>
         )}
         <ImprimirCatalogo label="Imprimir operadoras" build={() => buildCatalogoOperadorasPdfBlob(lista)} fileName={catalogoPdfFileName('operadoras')} />
+        <ExportarBoton soloExcel compacto nombreArchivo="Operadoras" vacio={!lista.length} obtenerReporte={() => reporteOperadoras(lista)} />
       </div>
       {error && <p className="form-error">{error}</p>}
       <div className="revision__tabla-wrap" style={{ marginTop: 10 }}>

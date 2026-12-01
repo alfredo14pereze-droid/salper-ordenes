@@ -9,6 +9,8 @@ import { fetchTraspasos, fetchTraspasoDetalle } from '../services/inventarioServ
 import TraspasoFormModal from '../components/inventario/TraspasoFormModal'
 import PdfPreviewModal from '../components/pdf/PdfPreviewModal'
 import { buildTraspasoBlob, traspasoFileName } from '../utils/generateInventarioTraspasoPdf'
+import ExportarBoton from '../components/common/ExportarBoton'
+import { reporteTraspasos } from '../utils/reportesPantallas'
 import AyudaModulo from '../components/common/AyudaModulo'
 
 function formatFecha(value) {
@@ -109,7 +111,14 @@ function InventarioTraspasosContent() {
     <div className="page">
       <div className="new-order-header">
         <h2 className="section-title">Traspasos de inventario <AyudaModulo id="inventario-traspasos" /></h2>
-        <div style={{ display: 'flex', gap: 8 }}>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <ExportarBoton
+            compacto
+            nombreArchivo="Traspasos de inventario"
+            cargando={loading || loadingCatalogos}
+            vacio={filtrados.length === 0}
+            obtenerReporte={() => reporteTraspasos(filtrados, ubicacionNombre, [['Búsqueda', q.trim()]])}
+          />
           <Link to="/inventario" className="btn btn--ghost btn--small">
             ← Inventario
           </Link>

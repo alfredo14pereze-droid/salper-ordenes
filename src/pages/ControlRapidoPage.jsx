@@ -1,3 +1,5 @@
+import ExportarBoton from '../components/common/ExportarBoton'
+import { reporteControlRapido } from '../utils/reportesPantallas'
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { fetchAllOrdersForControl, fetchAllOrdenEtapas, subscribeToOrderChanges } from '../services/ordersService'
@@ -67,7 +69,15 @@ export default function ControlRapidoPage() {
 
   return (
     <div className="page">
-      <h2 className="section-title">Control rápido de órdenes <AyudaModulo id="control-rapido" /></h2>
+      <div className="section-header">
+        <h2 className="section-title">Control rápido de órdenes <AyudaModulo id="control-rapido" /></h2>
+        <ExportarBoton
+          compacto
+          nombreArchivo="Control rápido"
+          vacio={orders.length === 0}
+          obtenerReporte={() => reporteControlRapido(orders, (o) => estadoParaOrden(o, etapasPorOrden).label)}
+        />
+      </div>
       <p className="page-subtitle">Folio, cliente y estado de todas las órdenes — incluidas las eliminadas.</p>
 
       <div style={{ overflowX: 'auto' }}>

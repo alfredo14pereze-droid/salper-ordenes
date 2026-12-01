@@ -1,3 +1,5 @@
+import ExportarBoton from '../common/ExportarBoton'
+import { reporteAtrMicrosip } from '../../utils/reportesPantallas'
 import { useEffect, useMemo, useState } from 'react'
 import { ErrorState, Loading } from '../common/States'
 import { fetchAtrExistencias, fetchAtrProductos } from '../../services/atrService'
@@ -117,6 +119,14 @@ export default function AtrRevisionMicrosip() {
             </div>
           )}
 
+          <div className="acciones-titulo">
+            <ExportarBoton
+              compacto
+              nombreArchivo="ATR - Revisión Microsip"
+              vacio={!vista.length && !res.sinLigar.length}
+              obtenerReporte={() => reporteAtrMicrosip(vista, res.sinLigar, [['Archivo', archivo.nombre], ['Solo con diferencia', soloDif]])}
+            />
+          </div>
           <label className="atr-check">
             <input type="checkbox" checked={soloDif} onChange={(e) => setSoloDif(e.target.checked)} /> Solo con diferencia
           </label>

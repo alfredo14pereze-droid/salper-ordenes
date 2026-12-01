@@ -23,7 +23,8 @@ export function seccionesDeReporte(reporte) {
   }, ...secciones]
 }
 
-export const reporteVacio = (reporte) => seccionesDeReporte(reporte).every((s) => !s.filas?.length)
+// Los kpis no cuentan como datos: "0 órdenes" no es algo que valga la pena descargar.
+export const reporteVacio = (reporte) => (reporte?.secciones || []).every((s) => !s.filas?.length)
 
 // Una hoja por sección. Los filtros (subtitulo) van en una hoja "Filtros" al
 // final: así la fila 1 de cada hoja sigue siendo el encabezado de su tabla.
@@ -33,7 +34,7 @@ export function hojasDeReporte(reporte) {
   if (reporte?.subtitulo) {
     hojas.push({
       nombre: 'Filtros',
-      columnas: ['Reporte', 'Filtros', 'Generado'],
+      columnas: ['Reporte', 'Filtros y notas', 'Generado'],
       filas: [[reporte.titulo, reporte.subtitulo, reporte.generado || new Date()]],
     })
   }
@@ -55,3 +56,30 @@ export function nombreConFecha(nombre, fecha = new Date()) {
   const limpio = String(nombre || 'reporte').replace(/[\\/:*?"<>|]+/g, '-').trim()
   return `${limpio}_${aaaammdd(fecha)}`
 }
+
+// "14:05" de un timestamp, para ponerla en su propia columna junto a la fecha.
+export function horaTexto(valor) {
+  const d = valor ? new Date(valor) : null
+  if (!d || Number.isNaN(d.getTime())) return ''
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+}
+
+// Fecha de calendario ('YYYY-MM-DD') o timestamp → Date en el día correcto de aquí.
+// A mediodía: 'YYYY-MM-DD' a secas es medianoche UTC, el día anterior en Torreón.
+export function fechaCelda(valor) {
+  if (!valor) return null
+  const d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(valor) ? `${valor}T12:00:00` : valor)
+  return Number.isNaN(d.getTime()) ? null : d
+}
+
+// null/'' se queda vacío: Number(null) sería un 0 que no existe.
+export const numeroCelda = (v) => (v === null || v === undefined || v === '' || Number.isNaN(Number(v)) ? null : Number(v))
+
+export const crearReporte = (titulo, secciones, { filtros = [], kpis } = {}) => ({
+  titulo, subtitulo: textoFiltros(filtros), generado: new Date(), kpis, secciones,
+})
+
+// Supabase corta cada consulta en 1,000 filas sin avisar.
+export const TOPE_CONSULTA = 1000
+export const avisoTope = (filas) => (filas.length >= TOPE_CONSULTA
+  ? `Puede estar incompleto: se llegó al tope de ${TOPE_CONSULTA} renglones por consulta. Acorta las fechas` : '')

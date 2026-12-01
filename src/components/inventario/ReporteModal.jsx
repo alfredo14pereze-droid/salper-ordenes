@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import Modal from '../talleros/Modal'
+import ExportarBoton from '../common/ExportarBoton'
 
 // V92/V93 — elegir alcance (una ubicación / consolidado / consolidado
 // detallando almacenes) y prendas (todas, o cualquier combinación elegida
 // con checks) antes de generar el PDF del reporte de un colegio.
-export default function ReporteModal({ seccionNombre, ubicaciones, prendas, onClose, onGenerate }) {
+export default function ReporteModal({ seccionNombre, ubicaciones, prendas, onClose, onGenerate, obtenerReporte }) {
   const [scope, setScope] = useState(ubicaciones[0] ? `ubicacion:${ubicaciones[0].id}` : 'consolidado')
   const [todas, setTodas] = useState(true)
   const [seleccionadas, setSeleccionadas] = useState(() => new Set())
@@ -20,9 +21,7 @@ export default function ReporteModal({ seccionNombre, ubicaciones, prendas, onCl
 
   const puedeEnviar = todas || seleccionadas.size > 0
 
-  function handleSubmit(e) {
-    e.preventDefault()
-    if (!puedeEnviar) return
+  function opciones() {
     let modo, ubicacionSeleccionada
     if (scope === 'consolidado') {
       modo = 'consolidado'
@@ -34,7 +33,12 @@ export default function ReporteModal({ seccionNombre, ubicaciones, prendas, onCl
       ubicacionSeleccionada = ubicaciones.find((u) => u.id === id)
     }
     const prendasFiltro = todas ? null : prendas.filter((p) => seleccionadas.has(p))
-    onGenerate({ modo, ubicacionSeleccionada, prendasFiltro })
+    return { modo, ubicacionSeleccionada, prendasFiltro }
+  }
+
+  function handleSubmit(e) {
+    e.preventDefault()
+    if (puedeEnviar) onGenerate(opciones())
   }
 
   return (
@@ -78,8 +82,14 @@ export default function ReporteModal({ seccionNombre, ubicaciones, prendas, onCl
           <button type="button" className="btn btn--ghost" onClick={onClose}>
             Cancelar
           </button>
+          <ExportarBoton
+            soloExcel
+            nombreArchivo={`Reporte-${seccionNombre}`}
+            vacio={!puedeEnviar}
+            obtenerReporte={() => obtenerReporte(opciones())}
+          />
           <button type="submit" className="btn btn--primary" disabled={!puedeEnviar}>
-            Generar reporte
+            Generar PDF
           </button>
         </div>
       </form>

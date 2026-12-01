@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ErrorState, Loading, EmptyState } from '../common/States'
+import ExportarBoton from '../common/ExportarBoton'
+import { crearReporte } from '../../utils/reporte'
 import PdfPreviewModal from '../pdf/PdfPreviewModal'
 import { fetchAtrClienteId, fetchAtrFaltantes, fetchAtrProductos } from '../../services/atrService'
-import { faltantesCSV, nivelFaltante, prendasParaOrden, seleccionInicial } from '../../utils/atrOc'
+import { nivelFaltante, prendasParaOrden, seccionFaltantes, seleccionInicial } from '../../utils/atrOc'
 import { normalizar, ordenTalla } from '../../utils/atrCarga'
 import { ordenBatas } from '../../utils/atrColores'
 import { atrFaltantesFileName, buildAtrFaltantesBlob } from '../../utils/generateAtrPdf'
@@ -89,17 +91,6 @@ export default function AtrFaltantes({ puedeTaller = false }) {
     })
   }
 
-  function bajarCsv() {
-    const url = URL.createObjectURL(new Blob([faltantesCSV(vista)], { type: 'text/csv;charset=utf-8' }))
-    const a = document.createElement('a')
-    a.href = url
-    a.download = atrFaltantesFileName('csv')
-    document.body.appendChild(a)
-    a.click()
-    a.remove()
-    URL.revokeObjectURL(url)
-  }
-
   async function verPdf() {
     setGenerando(true)
     try {
@@ -128,7 +119,13 @@ export default function AtrFaltantes({ puedeTaller = false }) {
               {creando ? 'Abriendo…' : `Crear orden de taller${elegidas.length ? ` (${n(piezasElegidas)} batas)` : ''}`}
             </button>
           )}
-          <button type="button" className="btn btn--ghost btn--small" onClick={bajarCsv} disabled={!vista.length}>CSV</button>
+          <ExportarBoton
+            soloExcel
+            compacto
+            nombreArchivo="SALPER-ATR-que-nos-falta"
+            vacio={!vista.length}
+            obtenerReporte={() => crearReporte('ATR: Qué nos falta', [seccionFaltantes(vista)], { filtros: [['Búsqueda', busca.trim()], ['Solo con faltante', soloFaltante]] })}
+          />
           <button type="button" className="btn btn--ghost btn--small" onClick={verPdf} disabled={!vista.length || generando}>
             {generando ? 'Generando…' : 'PDF'}
           </button>

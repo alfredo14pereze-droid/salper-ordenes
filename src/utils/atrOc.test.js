@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  agruparSurtidos, calcularSurtibles, cantidadPropuesta, faltantesCSV, nivelFaltante, prendasParaOrden, revisarSurtido, seleccionInicial, itemsAtrParaGuardar, propuestaSubida,
+  agruparSurtidos, calcularSurtibles, cantidadPropuesta, seccionFaltantes, nivelFaltante, prendasParaOrden, revisarSurtido, seleccionInicial, itemsAtrParaGuardar, propuestaSubida,
   ocRepetida, ordenarOcs, pctSurtido, problemaRenglon, renglonesDesdePdf, repetidos, sugerirBata, textoAlias, urgenciaEntrega,
 } from './atrOc.js'
 
@@ -128,10 +128,9 @@ test('nivel de faltante: rojo, amarillo por taller, nada', () => {
   assert.equal(nivelFaltante({ pendiente: 5, existencia: -3, en_taller: 5, faltante: 0 }), 'amarillo')
 })
 
-test('CSV de faltantes con BOM y comillas', () => {
-  const csv = faltantesCSV([{ producto: 'Bata, con "bolsa"', talla: 'M', pendiente: 3, existencia: 1, en_taller: 0, faltante: 2, en_taller_ordenes: [{ order_number: 'IND-1', cantidad: 4 }] }])
-  assert.ok(csv.startsWith('﻿Bata,Talla'))
-  assert.ok(csv.includes('"Bata, con ""bolsa""",M,3,1,0,2,IND-1 (4)'))
+test('Excel de faltantes', () => {
+  const { filas } = seccionFaltantes([{ producto: 'Bata, con "bolsa"', talla: 'M', pendiente: 3, existencia: 1, en_taller: 0, faltante: 2, en_taller_ordenes: [{ order_number: 'IND-1', cantidad: 4 }] }])
+  assert.deepEqual(filas, [['Bata, con "bolsa"', 'M', 3, 1, 0, 2, 'IND-1 (4)']])
 })
 
 test('cantidad propuesta y revisión del surtido', () => {

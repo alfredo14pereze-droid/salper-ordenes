@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   calcularNiveles, conNiveles, ordenarPorEstado, resumenNiveles, filtrarNiveles, parseCSV,
-  parseNivelesCSV, parseSupuestosCSV, compararConSheet, aPedirCSV, listaAPedir, CONFIG_INICIAL,
+  parseNivelesCSV, parseSupuestosCSV, compararConSheet, reporteAPedir, listaAPedir, CONFIG_INICIAL,
 } from './frisaNiveles.js'
 
 const cfg = CONFIG_INICIAL
@@ -107,10 +107,12 @@ test('parseSupuestosCSV', () => {
   assert.deepEqual(config, { dias_periodo: 289, dias_maximo: 42, dias_reorden: 28, dias_minimo: 20 })
 })
 
-test('CSV A PEDIR solo con CRÍTICO y PEDIR', () => {
+test('Excel A PEDIR solo con CRÍTICO y PEDIR', () => {
   const filas = conNiveles(parseNivelesCSV(NIVELES).productos, cfg)
   assert.deepEqual(listaAPedir(filas).map((f) => f.clave), ['CAMFR-000L-01MZ1B1I'])
-  const csv = aPedirCSV(filas)
-  assert.match(csv, /"CAMISA MEZCLILLA, T-L"/)
-  assert.equal(csv.trim().split('\r\n').length, 2)
+  const { filas: salida, columnas } = reporteAPedir(filas).secciones[0]
+  assert.equal(salida.length, 1)
+  assert.equal(salida[0][1], 'CAMISA MEZCLILLA, T-L')
+  assert.equal(salida[0].length, columnas.length)
+  assert.equal(typeof salida[0][8], 'number')
 })

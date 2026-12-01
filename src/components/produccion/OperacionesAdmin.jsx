@@ -8,6 +8,8 @@ import HojasImpresas from './HojasImpresas'
 import { buildCatalogoOperacionesPdfBlob, catalogoPdfFileName } from '../../utils/generateProduccionPdf'
 import { registrarHojaImpresa } from '../../services/hojasImpresasService'
 import { olvidarOpcionesOperaciones } from '../../hooks/usePrendasOperaciones'
+import ExportarBoton from '../common/ExportarBoton'
+import { reporteOperaciones } from '../../utils/reportesPantallas'
 import { COLUMNAS_DEFAULT, COLUMNAS_OPCIONALES, marcarOtraPrenda, operacionesParaImprimir, prendaPrincipal, textoPorPrenda } from '../../utils/imprimirOperaciones'
 import {
   centena,
@@ -135,6 +137,13 @@ export default function OperacionesAdmin({ consulta = false }) {
           <button type="button" className="btn btn--primary btn--small" onClick={() => setImprimir(true)}>
             Imprimir operaciones
           </button>
+          <ExportarBoton
+            soloExcel
+            compacto
+            nombreArchivo="Operaciones"
+            vacio={!filtradas.length}
+            obtenerReporte={() => reporteOperaciones(filtradas, [['Prenda', fPrenda], ['Búsqueda', q.trim()]])}
+          />
           {canVerHojasImpresas(role) && (
             <button type="button" className={'btn btn--small ' + (verHojas ? 'btn--primary' : 'btn--secondary')} aria-pressed={verHojas} onClick={() => setVerHojas((v) => !v)}>
               {verHojas ? 'Ocultar hojas impresas' : 'Hojas impresas'}

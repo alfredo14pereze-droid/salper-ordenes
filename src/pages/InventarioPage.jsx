@@ -16,6 +16,7 @@ import NuevoModeloModal from '../components/inventario/NuevoModeloModal'
 import ModeloOpcionesModal from '../components/inventario/ModeloOpcionesModal'
 import PdfPreviewModal from '../components/pdf/PdfPreviewModal'
 import { buildReporteBlob, reporteFileName } from '../utils/generateInventarioReportePdf'
+import { reporteExistencias } from '../utils/reportesPantallas'
 import AyudaModulo from '../components/common/AyudaModulo'
 
 // V89/V92 — Inventario (artículos por fuera de Microsip), pantalla
@@ -264,30 +265,30 @@ function InventarioContent() {
     await Promise.all([refreshCatalogos(), refreshEstructura(), refreshExistencias()])
   }
 
-  async function handleGenerarReporte({ modo, ubicacionSeleccionada, prendasFiltro }) {
-    setShowReporte(false)
+  // Lo que lleva el reporte según lo elegido; sale igual en el PDF y en el Excel.
+  function datosReporte({ modo, ubicacionSeleccionada, prendasFiltro }) {
     let grupoFilas = gruposTodos
     if (prendasFiltro) grupoFilas = grupoFilas.filter((g) => prendasFiltro.includes(g.label))
-    // En el PDF cada fila lleva el nombre del grupo (modelo o prenda), no
-    // el texto interno de `prenda`.
-    const filasReporte = grupoFilas.flatMap((g) => g.items.map((a) => ({ ...a, prenda: g.label })))
-    const fecha = new Date().toISOString()
-    const subtitulo = !prendasFiltro
-      ? 'Todas las prendas'
-      : prendasFiltro.length === 1
-        ? prendasFiltro[0]
-        : `${prendasFiltro.length} prendas: ${prendasFiltro.join(', ')}`
-    const blob = await buildReporteBlob({
+    return {
       seccionNombre: seccionActivaNombre,
-      subtitulo,
-      fecha,
-      filas: filasReporte,
+      subtitulo: !prendasFiltro
+        ? 'Todas las prendas'
+        : prendasFiltro.length === 1
+          ? prendasFiltro[0]
+          : `${prendasFiltro.length} prendas: ${prendasFiltro.join(', ')}`,
+      // Cada fila lleva el nombre del grupo (modelo o prenda), no el texto interno de `prenda`.
+      filas: grupoFilas.flatMap((g) => g.items.map((a) => ({ ...a, prenda: g.label }))),
       modo,
       ubicaciones: ubicacionesActivas,
       ubicacionSeleccionada,
-    })
-    setPdfBlob(blob)
-    setPdfName(reporteFileName(seccionActivaNombre, prendasFiltro, fecha))
+    }
+  }
+
+  async function handleGenerarReporte(opciones) {
+    setShowReporte(false)
+    const fecha = new Date().toISOString()
+    setPdfBlob(await buildReporteBlob({ ...datosReporte(opciones), fecha }))
+    setPdfName(reporteFileName(seccionActivaNombre, opciones.prendasFiltro, fecha))
   }
 
   // Botones de un modelo ("Dar entrada", "+ Talla / alias") y sus chips de
@@ -643,6 +644,7 @@ function InventarioContent() {
           prendas={gruposTodos.map((g) => g.label)}
           onClose={() => setShowReporte(false)}
           onGenerate={handleGenerarReporte}
+          obtenerReporte={(opciones) => reporteExistencias(datosReporte(opciones))}
         />
       )}
       {pdfBlob && <PdfPreviewModal blob={pdfBlob} fileName={pdfName} onClose={() => setPdfBlob(null)} />}

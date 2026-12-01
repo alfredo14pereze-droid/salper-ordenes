@@ -11,6 +11,9 @@ import { esPdf } from '../utils/archivos'
 import PdfPreviewModal from '../components/pdf/PdfPreviewModal'
 import { fetchAllOrdenEtapas } from '../services/ordersService'
 import { buildPendientesPdfBlob, pendientesPdfFileName } from '../utils/generatePendientesPdf'
+import ExportarBoton from '../components/common/ExportarBoton'
+import { reporteResumen } from '../utils/reportesPantallas'
+import { getStatusLabel } from '../utils/status'
 import AyudaModulo from '../components/common/AyudaModulo'
 
 // Resumen de todo lo que sigue pendiente (no completado, no cancelado),
@@ -95,6 +98,13 @@ export default function ResumenPage() {
           <button type="button" className="btn btn--secondary btn--small" disabled={!!generando} onClick={() => verPdf('sin_empezar')}>
             {generando === 'sin_empezar' ? 'Generando…' : 'PDF: sin empezar'}
           </button>
+          <ExportarBoton
+            soloExcel
+            compacto
+            nombreArchivo="Resumen - Pendientes por cliente"
+            vacio={clientGroups.length === 0}
+            obtenerReporte={() => reporteResumen(clientGroups, { tipo: (k) => typesByKey[k]?.label || k, estado: getStatusLabel })}
+          />
         </div>
       </div>
       {pdfError && <p className="form-error">No se pudo generar el PDF: {pdfError}</p>}

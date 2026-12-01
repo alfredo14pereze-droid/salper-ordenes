@@ -1,3 +1,5 @@
+import ExportarBoton from '../common/ExportarBoton'
+import { reporteAtrPorFacturar } from '../../utils/reportesPantallas'
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ErrorState, Loading, EmptyState } from '../common/States'
@@ -58,6 +60,9 @@ export default function AtrPorFacturar({ puedeConfirmar }) {
         <EmptyState>No hay surtidos por facturar.</EmptyState>
       ) : (
         <>
+          <div className="acciones-titulo">
+            <ExportarBoton compacto nombreArchivo="ATR - Por facturar" obtenerReporte={() => reporteAtrPorFacturar(lista)} />
+          </div>
           <p className="atr-conteo"><strong>{lista.length}</strong> surtido{lista.length === 1 ? '' : 's'} por facturar · <strong>{n(piezas)}</strong> batas apartadas</p>
           <div className="atr-facturar-lista">
             {lista.map((s) => (

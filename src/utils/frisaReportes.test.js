@@ -1,11 +1,18 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { reporteCSV, reporteSurtidos, nombreArchivo, reporteInventario } from './frisaReportes.js'
+import { reporteParaExcel, reporteSurtidos, nombreArchivo, reporteInventario } from './frisaReportes.js'
 
-test('CSV con comillas y BOM', () => {
-  const csv = reporteCSV({ titulo: 'X', columnas: [{ titulo: 'Clave' }, { titulo: 'Nombre' }], filas: [['A', 'Playera, M/C']] })
-  assert.ok(csv.startsWith('﻿Clave,Nombre\r\n'))
-  assert.match(csv, /"Playera, M\/C"/)
+test('Excel: números y fechas con su formato, totales aparte y sin la fila TOTAL', () => {
+  const r = reporteParaExcel({ titulo: 'X', nota: 'n', totales: { Piezas: 5 },
+    columnas: [{ titulo: 'Producto' }, { titulo: 'Fecha' }, { titulo: 'Piezas', num: true }],
+    filas: [['Playera, M/C', '2026-11-30', '5'], ['Sin dato', '5/11/26, 2:00 p.m.', ''], ['TOTAL · 1 productos', '', 5]] })
+  const { filas } = r.secciones[0]
+  assert.equal(filas.length, 2)
+  assert.equal(filas[0][2], 5)
+  assert.equal(filas[0][1].getDate(), 30)
+  assert.equal(filas[1][1], '05/11/2026, 2:00 p.m.')
+  assert.equal(filas[1][2], null)
+  assert.deepEqual(r.kpis, [{ etiqueta: 'Piezas', valor: 5 }])
 })
 
 test('surtidos filtrados por fecha y estado, un renglón por clave', () => {

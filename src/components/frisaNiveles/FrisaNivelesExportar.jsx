@@ -1,30 +1,20 @@
 import { useState } from 'react'
+import ExportarBoton from '../common/ExportarBoton'
 import Modal from '../talleros/Modal'
 import { NombreFrisa } from './comunes'
 import PdfPreviewModal from '../pdf/PdfPreviewModal'
-import { ESTADOS, aPedirCSV, listaAPedir } from '../../utils/frisaNiveles'
+import { ESTADOS, listaAPedir, reporteAPedir } from '../../utils/frisaNiveles'
 import { buildFrisaAPedirPdfBlob, frisaAPedirFileName } from '../../utils/generateFrisaAPedirPdf'
 
 const num = (n) => Number(n || 0).toLocaleString('es-MX')
 
-// Lista A PEDIR (CRÍTICO + PEDIR): vista previa, CSV o PDF (con vista previa).
+// Lista A PEDIR (CRÍTICO + PEDIR): vista previa, Excel o PDF (con vista previa).
 export default function FrisaNivelesExportar({ filas, cfg, onClose }) {
   const lista = listaAPedir(filas)
   const piezas = lista.reduce((t, f) => t + (f.niveles.aPedir || 0), 0)
   const [blob, setBlob] = useState(null)
   const [generando, setGenerando] = useState(false)
   const [error, setError] = useState(null)
-
-  function bajarCSV() {
-    const url = URL.createObjectURL(new Blob([aPedirCSV(filas)], { type: 'text/csv;charset=utf-8' }))
-    const a = document.createElement('a')
-    a.href = url
-    a.download = frisaAPedirFileName('csv')
-    document.body.appendChild(a)
-    a.click()
-    a.remove()
-    URL.revokeObjectURL(url)
-  }
 
   async function verPDF() {
     setGenerando(true)
@@ -65,7 +55,7 @@ export default function FrisaNivelesExportar({ filas, cfg, onClose }) {
           <button type="button" className="btn btn--primary" disabled={!lista.length || generando} onClick={verPDF}>
             {generando ? 'Generando…' : 'Ver PDF'}
           </button>
-          <button type="button" className="btn btn--secondary" disabled={!lista.length} onClick={bajarCSV}>Descargar CSV</button>
+          <ExportarBoton soloExcel nombreArchivo="SALPER-Frisa-a-pedir" vacio={!lista.length} obtenerReporte={() => reporteAPedir(filas)} />
         </div>
       </Modal>
       {blob && <PdfPreviewModal blob={blob} fileName={frisaAPedirFileName('pdf')} onClose={() => setBlob(null)} />}

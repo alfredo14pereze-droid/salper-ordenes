@@ -1,3 +1,5 @@
+import ExportarBoton from '../components/common/ExportarBoton'
+import { reportePedidos } from '../utils/reportesPantallas'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import RequireRole from '../components/common/RequireRole'
@@ -66,11 +68,14 @@ function PedidosContent() {
           Pedidos
           <AyudaModulo id="pedidos" />
         </h2>
-        {canEditFinanzas(role) && !nuevo && (
-          <button type="button" className="btn btn--ghost btn--small" onClick={() => setNuevo({ ...PEDIDO_VACIO, anticipoRecibidoPor: profile?.full_name || '' })}>
-            + Pedido vacío
-          </button>
-        )}
+        <div className="acciones-titulo">
+          <ExportarBoton compacto nombreArchivo="Pedidos" vacio={!filtrados.length} obtenerReporte={() => reportePedidos(filtrados, [['Búsqueda', busqueda.trim()]])} />
+          {canEditFinanzas(role) && !nuevo && (
+            <button type="button" className="btn btn--ghost btn--small" onClick={() => setNuevo({ ...PEDIDO_VACIO, anticipoRecibidoPor: profile?.full_name || '' })}>
+              + Pedido vacío
+            </button>
+          )}
+        </div>
       </div>
       <p className="pantone-hint" style={{ margin: 0 }}>
         Un pedido junta varias órdenes de un cliente con un solo anticipo, abonos y factura. Se crea desde "Nueva orden" →

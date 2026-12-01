@@ -1,3 +1,5 @@
+import ExportarBoton from '../components/common/ExportarBoton'
+import { reportePedidosColegio } from '../utils/reportesPantallas'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import RequireRole from '../components/common/RequireRole'
@@ -121,7 +123,15 @@ function PedidosColegioContent() {
           Pedidos Colegio <span className="badge badge--outline">Beta</span>
           <AyudaModulo id="pedidos-colegio" />
         </h2>
-        {puedeGestionar && <AddColegioForm onCreated={refresh} />}
+        <div className="acciones-titulo">
+          <ExportarBoton
+            compacto
+            nombreArchivo="Pedidos Colegio"
+            vacio={pedidos.length === 0}
+            obtenerReporte={() => reportePedidosColegio(colegios, (id) => pedidosByColegio.get(id) || [])}
+          />
+          {puedeGestionar && <AddColegioForm onCreated={refresh} />}
+        </div>
       </div>
       <p className="page-subtitle">
         Cada pedido lleva folio por colegio y su recibo en PDF.{!puedeGestionar && ' Modo solo lectura.'}

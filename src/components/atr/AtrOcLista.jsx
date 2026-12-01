@@ -1,3 +1,5 @@
+import ExportarBoton from '../common/ExportarBoton'
+import { reporteAtrOcs } from '../../utils/reportesPantallas'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ErrorState, Loading, EmptyState } from '../common/States'
@@ -77,6 +79,12 @@ export default function AtrOcLista({ puedeSubir }) {
   const faltan = surt.porBata.filter((x) => x.falta > 0)
   const verResumen = (filtro === 'activas' || filtro === 'abierta' || filtro === 'parcial') && os.length > 0
 
+  const avisoDe = (o) => {
+    const u = surt.porId[o.id]
+    if (!u) return ''
+    return u.completa ? 'Se puede surtir' : u.alcanzaSola ? 'Alcanza, pero la ocupa otra OC' : 'Faltan piezas'
+  }
+
   return (
     <div>
       {verResumen && (
@@ -129,6 +137,17 @@ export default function AtrOcLista({ puedeSubir }) {
         </div>
         <div className="atr-acciones">
           <input className="input atr-oc-busca" placeholder="Buscar folio o planta…" value={busca} onChange={(e) => setBusca(e.target.value)} />
+          <ExportarBoton
+            compacto
+            nombreArchivo="ATR - Órdenes de compra"
+            vacio={!filas.length}
+            obtenerReporte={() => reporteAtrOcs(filas, {
+              estado: (e) => ESTADOS_OC[e] || e,
+              aviso: avisoDe,
+              faltan: verResumen ? faltan : [],
+              filtros: [['Estado', FILTROS.find(([k]) => k === filtro)?.[1]], ['Búsqueda', busca.trim()]],
+            })}
+          />
           {puedeSubir && <Link to="/atr/oc/nueva" className="btn btn--primary">+ Nueva OC</Link>}
         </div>
       </div>

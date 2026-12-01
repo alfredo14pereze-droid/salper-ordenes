@@ -1,3 +1,5 @@
+import ExportarBoton from '../common/ExportarBoton'
+import { reporteFrisaFaltan } from '../../utils/reportesPantallas'
 import { nombreFrisa } from '../../utils/frisaColores'
 import { useMemo, useState } from 'react'
 import { ESTADOS_SURTIDO, lineasPorSurtido, ordenarPendientes, piezasDe, textoLimite, clavePlanta, plantasDe, juntarPorClave, buscadorProducto, porEntregar } from '../../utils/frisaSurtido'
@@ -92,7 +94,10 @@ export default function FrisaSurtidos({ datos, inv, urgente, permisos, recargar 
             <p className="frisa__sub">El inventario se reparte de la orden que vence primero a la última: las {si.length} en verde se pueden surtir todas al mismo tiempo con lo que hay.</p>
             {!planta && faltan.length > 0 && (
               <section className="frisa-restock__seccion">
-                <h2 className="section-title section-title--small">Lo que falta por clave (todas las órdenes pendientes)</h2>
+                <div className="frisa__barra">
+                  <h2 className="section-title section-title--small">Lo que falta por clave (todas las órdenes pendientes)</h2>
+                  <ExportarBoton compacto nombreArchivo="Frisa - Lo que falta" obtenerReporte={() => reporteFrisaFaltan(faltan)} />
+                </div>
                 <div className="revision__tabla-wrap">
                   <table className="simple-table frisa-tabla frisa-niveles__tabla">
                     <thead><tr><th>Producto</th><th className="num">Piden</th><th className="num">Disponible</th><th className="num">Falta</th></tr></thead>

@@ -1,3 +1,5 @@
+import ExportarBoton from '../components/common/ExportarBoton'
+import { reporteConsumos, reportePrecisionConsumos } from '../utils/reportesPantallas'
 import { useCallback, useEffect, useState } from 'react'
 import RequireRole from '../components/common/RequireRole'
 import { canGestionarConsumosPrenda } from '../utils/permissions'
@@ -354,7 +356,10 @@ function PrecisionConsumos() {
 
   return (
     <div className="card" style={{ marginBottom: 16 }}>
-      <h3 className="section-title section-title--small">Precisión de consumos</h3>
+      <div className="section-header">
+        <h3 className="section-title section-title--small">Precisión de consumos</h3>
+        <ExportarBoton compacto nombreArchivo="Precisión de consumos" cargando={!items} vacio={items?.length === 0} obtenerReporte={() => reportePrecisionConsumos(items)} />
+      </div>
       <p className="form-hint">
         Promedio de la diferencia entre lo estimado y lo real reportado por corte, por prenda. Cuando una tela se
         reparte entre varias prendas de una misma orden, el real se prorratea según el estimado de cada una — es una
@@ -413,7 +418,10 @@ function ConsumosPrendaContent() {
 
   return (
     <div className="page page--narrow">
-      <h2 className="section-title">Consumos por prenda <AyudaModulo id="consumos-prenda" /></h2>
+      <div className="section-header">
+        <h2 className="section-title">Consumos por prenda <AyudaModulo id="consumos-prenda" /></h2>
+        <ExportarBoton compacto nombreArchivo="Consumos por prenda" cargando={loading} vacio={Boolean(error) || items.length === 0} obtenerReporte={() => reporteConsumos(items)} />
+      </div>
       <p className="page-subtitle">
         Cuánta tela usa cada prenda (por talla, o un promedio general). Con esto se calcula el consumo estimado y el
         comprometido de cada tela en las órdenes.

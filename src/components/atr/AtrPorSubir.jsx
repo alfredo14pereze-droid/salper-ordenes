@@ -1,3 +1,5 @@
+import ExportarBoton from '../common/ExportarBoton'
+import { reporteAtrPorSubir } from '../../utils/reportesPantallas'
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { EmptyState, ErrorState, Loading } from '../common/States'
@@ -33,12 +35,20 @@ export default function AtrPorSubir({ puedeSubir = false }) {
   if (error) return <ErrorState error={error} onRetry={cargar} />
   if (!filas) return <Loading />
 
+  const obtenerReporte = () => reporteAtrPorSubir(filas.map((fila) => {
+    const { sinSurtido, cantidades } = propuestaSubida(fila.lineas)
+    return { fila, sinSurtido, pedidas: cantidades.reduce((a, b) => a + b, 0) }
+  }), recientes)
+
   return (
     <div>
       {aviso && <p className="atr-aviso atr-aviso--ok"><span>{aviso}</span></p>}
       <p className="atr-muted">
         Órdenes de ATR terminadas que falta subir a bodega. Las batas entran al inventario hasta que se toca <strong>Subir a bodega</strong>.
       </p>
+      <div className="acciones-titulo">
+        <ExportarBoton compacto nombreArchivo="ATR - Por subir" vacio={!filas.length && !recientes.length} obtenerReporte={obtenerReporte} />
+      </div>
       {filas.length === 0 ? (
         <EmptyState>No hay órdenes por subir: todo lo terminado ya está en bodega.</EmptyState>
       ) : (

@@ -1,3 +1,5 @@
+import ExportarBoton from '../components/common/ExportarBoton'
+import { reporteAtrInventario } from '../utils/reportesPantallas'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import RequireRole from '../components/common/RequireRole'
@@ -162,6 +164,17 @@ function Atr() {
       <div className="section-header">
         <h2 className="section-title">Inventario ATR <AyudaModulo id="atr" /></h2>
         <div className="atr-acciones">
+          <ExportarBoton
+            compacto
+            nombreArchivo="ATR - Inventario"
+            vacio={!vista.length}
+            obtenerReporte={() => reporteAtrInventario(vista, tallas, apartados, [
+              ['Bolsa', fBolsa && (fBolsa === 'con' ? 'Con bolsa' : 'Sin bolsa')],
+              ['Color', fColor],
+              ['Solo con existencia', soloConExistencia],
+              ['Búsqueda', busca.trim()],
+            ])}
+          />
           {canCargarAtr(role) && (
             <>
               <Link to="/atr/carga" className="btn btn--ghost btn--small">Carga inicial</Link>

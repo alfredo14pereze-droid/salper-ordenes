@@ -9,8 +9,9 @@ import { canImportarPlantasFrisa } from '../../utils/permissions'
 import { fetchPlantasTodo, importarDiarios } from '../../services/frisaPlantasService'
 import { leerXlsxHojas } from '../../utils/xlsxLector'
 import { leerDiarios, ligarDocs, separarNuevos, calcularPlantas, resumenArchivo, docsParaImportar, reportePlantasMatriz, reportePlantasResumen } from '../../utils/frisaPlantas'
-import { reporteCSV, nombreArchivo } from '../../utils/frisaReportes'
+import { reporteParaExcel, nombreArchivo } from '../../utils/frisaReportes'
 import { NombreFrisa, fechaCorta } from '../frisaNiveles/comunes'
+import ExportarBoton from '../common/ExportarBoton'
 import AyudaModulo from '../common/AyudaModulo'
 
 const num = (n) => Number(n || 0).toLocaleString('es-MX')
@@ -88,19 +89,12 @@ export default function FrisaPlantas() {
     recargar()
   }
 
-  async function exportar(cual, formato) {
+  async function verPdf(cual) {
     const rep = cual === 'matriz' ? reportePlantasMatriz(calc) : reportePlantasResumen(calc)
-    setTrabajando(`${cual}-${formato}`)
+    setTrabajando(cual)
     try {
-      if (formato === 'csv') {
-        const url = URL.createObjectURL(new Blob([reporteCSV(rep)], { type: 'text/csv;charset=utf-8' }))
-        const a = document.createElement('a')
-        a.href = url; a.download = nombreArchivo(rep, 'csv'); a.click()
-        setTimeout(() => URL.revokeObjectURL(url), 1000)
-      } else {
-        setPdfNombre(nombreArchivo(rep, 'pdf'))
-        setPdfBlob(await pdf(<FrisaReportePdf rep={rep} generado={new Date().toLocaleString('es-MX')} />).toBlob())
-      }
+      setPdfNombre(nombreArchivo(rep, 'pdf'))
+      setPdfBlob(await pdf(<FrisaReportePdf rep={rep} generado={new Date().toLocaleString('es-MX')} />).toBlob())
     } catch (e) { setErrArchivo(e.message) }
     setTrabajando(null)
   }
@@ -184,9 +178,13 @@ export default function FrisaPlantas() {
       <section className="frisa-restock__seccion">
         <div className="frisa__botones">
           <input className="input" placeholder="Buscar clave o prenda" value={buscar} onChange={(e) => setBuscar(e.target.value)} />
-          <button type="button" className="btn btn--primary btn--small" disabled={!!trabajando} onClick={() => exportar('matriz', 'pdf')}>{trabajando === 'matriz-pdf' ? 'Armando…' : 'Ver PDF'}</button>
-          <button type="button" className="btn btn--secondary btn--small" disabled={!!trabajando} onClick={() => exportar('matriz', 'csv')}>Descargar CSV</button>
-          <button type="button" className="btn btn--ghost btn--small" disabled={!!trabajando} onClick={() => exportar('resumen', 'pdf')}>PDF por planta</button>
+          <button type="button" className="btn btn--primary btn--small" disabled={!!trabajando} onClick={() => verPdf('matriz')}>{trabajando === 'matriz' ? 'Armando…' : 'Ver PDF'}</button>
+          <button type="button" className="btn btn--ghost btn--small" disabled={!!trabajando} onClick={() => verPdf('resumen')}>PDF por planta</button>
+          {/* Un solo Excel con las dos tablas: una hoja por cada una. */}
+          <ExportarBoton soloExcel compacto nombreArchivo="SALPER-Frisa-Plantas" obtenerReporte={() => {
+            const matriz = reporteParaExcel(reportePlantasMatriz(calc))
+            return { ...matriz, secciones: [...matriz.secciones, ...reporteParaExcel(reportePlantasResumen(calc)).secciones] }
+          }} />
         </div>
         <div className="revision__tabla-wrap">
           <table className="simple-table frisa-tabla frisa-niveles__tabla">

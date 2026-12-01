@@ -5,6 +5,8 @@ import { canGestionarInventarioTela, canRegistrarEntradaTela } from '../utils/pe
 import { Loading, ErrorState } from '../components/common/States'
 import { fetchTelas } from '../services/telasService'
 import { fetchInventarioTelas, registrarEntradaTela, registrarAjusteTela } from '../services/movimientosTelaService'
+import ExportarBoton from '../components/common/ExportarBoton'
+import { reporteTelas } from '../utils/reportesPantallas'
 import AyudaModulo from '../components/common/AyudaModulo'
 
 // V100 — Entrada de tela / Ajuste de inventario. admin_fabrica/
@@ -183,7 +185,10 @@ function InventarioTelaContent() {
       </div>
 
       <div className="card" style={{ marginTop: 16 }}>
-        <h3 className="section-title section-title--small">Inventario actual</h3>
+        <div className="section-header">
+          <h3 className="section-title section-title--small">Inventario actual</h3>
+          <ExportarBoton compacto nombreArchivo="Inventario de tela" cargando={loading} vacio={Boolean(error) || inventario.length === 0} obtenerReporte={() => reporteTelas(inventario)} />
+        </div>
         {loading && <Loading label="Cargando…" />}
         {error && <ErrorState error={error} onRetry={load} />}
         {!loading && !error && inventario.length === 0 && <p className="page-subtitle">No hay telas en el catálogo todavía.</p>}

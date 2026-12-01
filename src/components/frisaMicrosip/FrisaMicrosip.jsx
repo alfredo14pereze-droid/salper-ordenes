@@ -1,3 +1,5 @@
+import ExportarBoton from '../common/ExportarBoton'
+import { reporteFrisaMicrosip } from '../../utils/reportesPantallas'
 import { nombreFrisa } from '../../utils/frisaColores'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useAuth } from '../../contexts/AuthContext'
@@ -148,6 +150,14 @@ export default function FrisaMicrosip() {
             </p>
           )}
 
+          <div className="acciones-titulo">
+            <ExportarBoton
+              compacto
+              nombreArchivo="Frisa - Revisión Microsip"
+              vacio={!conDif.length && !comparacion.sinLigar.length}
+              obtenerReporte={() => reporteFrisaMicrosip(comparacion, { archivo: archivo.nombre, como: (c) => COMO[c] || c })}
+            />
+          </div>
           {conDif.length > 0 && (
             <div className="revision__tabla-wrap">
               <table className="simple-table frisa-tabla frisa-niveles__tabla">

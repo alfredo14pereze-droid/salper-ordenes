@@ -298,17 +298,22 @@ export function listaAPedir(filas) {
   return ordenarPorEstado(filas.filter((f) => f.niveles.estado !== 'ok'))
 }
 
-const csvCampo = (v) => {
-  const s = String(v ?? '')
-  return /[",\n;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
-}
-
-export function aPedirCSV(filas) {
-  const head = ['Clave', 'Nombre', 'Color', 'Disponible', 'Mínimo', 'Reorden', 'Máximo', 'Estado', 'A PEDIR']
-  const lineas = [head.join(',')]
-  for (const f of listaAPedir(filas)) {
-    const n = f.niveles
-    lineas.push([f.clave, f.nombre, f.color, f.disponible ?? f.stock_actual, n.minimo, n.reorden, n.maximo, ESTADOS[n.estado].label, n.aPedir].map(csvCampo).join(','))
+export function reporteAPedir(filas) {
+  const lista = listaAPedir(filas)
+  return {
+    titulo: 'Frisa: A PEDIR',
+    generado: new Date(),
+    kpis: [
+      { etiqueta: 'Productos', valor: lista.length },
+      { etiqueta: 'Piezas a pedir', valor: lista.reduce((t, f) => t + (f.niveles.aPedir || 0), 0) },
+    ],
+    secciones: lista.length === 0 ? [] : [{
+      titulo: 'A PEDIR',
+      columnas: ['Clave', 'Nombre', 'Color', 'Disponible', 'Mínimo', 'Reorden', 'Máximo', 'Estado', 'A PEDIR'],
+      filas: lista.map((f) => {
+        const n = f.niveles
+        return [f.clave, f.nombre, f.color, f.disponible ?? f.stock_actual, n.minimo, n.reorden, n.maximo, ESTADOS[n.estado].label, n.aPedir]
+      }),
+    }],
   }
-  return '﻿' + lineas.join('\r\n') + '\r\n'
 }

@@ -10,6 +10,8 @@ import { fetchConteos, crearConteo, fetchConteoLineas } from '../services/invent
 import ConteoCapturaModal from '../components/inventario/ConteoCapturaModal'
 import PdfPreviewModal from '../components/pdf/PdfPreviewModal'
 import { buildConteoBlob, conteoFileName } from '../utils/generateInventarioConteoPdf'
+import ExportarBoton from '../components/common/ExportarBoton'
+import { reporteConteo, reporteConteos } from '../utils/reportesPantallas'
 import AyudaModulo from '../components/common/AyudaModulo'
 
 function formatFecha(value) {
@@ -155,11 +157,25 @@ function InventarioConteosContent() {
     setPdfName(conteoFileName(seccionNombre(conteo.seccion_id), conteo.creado_en))
   }
 
+  const nombresDe = (c) => ({ seccion: seccionNombre(c.seccion_id), ubicacion: ubicacionNombre(c.ubicacion_id) })
+  async function obtenerConteo(conteo) {
+    const { data: lineas, error: err } = await fetchConteoLineas(conteo.id)
+    if (err) throw err
+    return reporteConteo(conteo, lineas || [], nombresDe(conteo))
+  }
+
   return (
     <div className="page">
       <div className="new-order-header">
         <h2 className="section-title">Conteos físicos de inventario <AyudaModulo id="inventario-conteos" /></h2>
-        <div style={{ display: 'flex', gap: 8 }}>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <ExportarBoton
+            compacto
+            nombreArchivo="Conteos de inventario"
+            cargando={loading || loadingCatalogos}
+            vacio={conteos.length === 0}
+            obtenerReporte={() => reporteConteos(conteos, nombresDe)}
+          />
           <Link to="/inventario" className="btn btn--ghost btn--small">
             ← Inventario
           </Link>
@@ -193,7 +209,8 @@ function InventarioConteosContent() {
                   )}
                 </p>
               </div>
-              <div style={{ display: 'flex', gap: 6 }}>
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                <ExportarBoton soloExcel compacto nombreArchivo={`Conteo - ${seccionNombre(c.seccion_id)}`} obtenerReporte={() => obtenerConteo(c)} />
                 <button type="button" className="btn btn--ghost btn--small" onClick={() => verPdf(c)} disabled={pdfBusyId === c.id}>
                   {pdfBusyId === c.id ? 'Generando…' : 'Ver PDF'}
                 </button>

@@ -1,3 +1,5 @@
+import ExportarBoton from '../common/ExportarBoton'
+import { reporteFrisaLisas } from '../../utils/reportesPantallas'
 import { useState } from 'react'
 import { capturarLisa, crearCompraLisas } from '../../services/frisaRestockService'
 import { nombreLisa, lisaComoProducto, MANGA } from '../../utils/frisaLisas'
@@ -17,6 +19,7 @@ export default function FrisaLisas({ calculo, puede, onListo }) {
     <section className="frisa-restock__seccion">
       <div className="frisa__barra">
         <h2 className="section-title section-title--small">Playera lisa (sin procesos)</h2>
+        <ExportarBoton compacto nombreArchivo="Frisa - Playera lisa" vacio={!filas.length} obtenerReporte={() => reporteFrisaLisas(filas, { todas, manga: (m) => MANGA[m] || m })} />
         <label className="frisa-niveles__toggle"><input type="checkbox" checked={todas} onChange={(e) => setTodas(e.target.checked)} /> Ver todas</label>
       </div>
       <p className="frisa__sub">

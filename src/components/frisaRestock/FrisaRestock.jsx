@@ -1,4 +1,6 @@
 import { nombreFrisa } from '../../utils/frisaColores'
+import ExportarBoton from '../common/ExportarBoton'
+import { reporteFrisaCiclo, reporteFrisaOrdenes } from '../../utils/reportesPantallas'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useAuth } from '../../contexts/AuthContext'
 import { Loading, ErrorState } from '../common/States'
@@ -14,7 +16,7 @@ import { FolioExternoInput } from '../frisa/FolioExternoFrisa'
 import BuscarOrdenesFrisa from '../frisa/BuscarOrdenesFrisa'
 import { limpiarFolioExterno } from '../../utils/folioExterno'
 import { conInventario } from '../../utils/frisaSurtido'
-import { CONFIG_INICIAL } from '../../utils/frisaNiveles'
+import { ESTADOS, CONFIG_INICIAL } from '../../utils/frisaNiveles'
 import { calcularRestock, itemsOrdenRestock, propuestaIngreso, CICLO } from '../../utils/frisaRestock'
 import { calcularLisas, nombreLisa } from '../../utils/frisaLisas'
 import FrisaLisas from './FrisaLisas'
@@ -74,6 +76,7 @@ export default function FrisaRestock() {
   // bodega = confirma subidas a bodega y recibe compras.
   const verTodo = canVerTodoFrisa(role)
   const planea = puede.ordenes || puede.compras || verTodo
+  const textosOrden = { producto: (f) => nombreFrisa(pfPorId.get(f.order?.producto_frisa_id)?.nombre), estado: (e) => ESTADO_OT[e]?.[0] || e }
   const porEntrar = r.ordenes.filter((o) => o.estado === 'por_entrar')
   const enProceso = r.ordenes.filter((o) => o.estado === 'en_proceso')
   const conLisa = new Set(datos.compraLineasLisa.map((l) => l.compra_id))
@@ -114,7 +117,10 @@ export default function FrisaRestock() {
           </div>}
           {(puede.bodega || verTodo) && porEntrar.length > 0 && (
             <section className="frisa-restock__seccion">
-              <h2 className="section-title section-title--small">Por entrar: terminadas, falta subirlas a bodega</h2>
+              <div className="frisa__barra">
+                <h2 className="section-title section-title--small">Por entrar: terminadas, falta subirlas a bodega</h2>
+                <ExportarBoton compacto nombreArchivo="Frisa - Órdenes de taller" vacio={!porEntrar.length} obtenerReporte={() => reporteFrisaOrdenes('Por entrar: terminadas, falta subirlas a bodega', porEntrar, textosOrden)} />
+              </div>
               <ListaOrdenes filas={porEntrar} pfPorId={pfPorId} puede={puede} onSubir={setIngresar} onListo={listo} />
             </section>
           )}
@@ -140,7 +146,10 @@ export default function FrisaRestock() {
             )
           })()}
           {planea && <section className="frisa-restock__seccion">
-            <h2 className="section-title section-title--small">Órdenes de taller en proceso</h2>
+            <div className="frisa__barra">
+                <h2 className="section-title section-title--small">Órdenes de taller en proceso</h2>
+                <ExportarBoton compacto nombreArchivo="Frisa - Órdenes de taller" vacio={!enProceso.length} obtenerReporte={() => reporteFrisaOrdenes('Órdenes de taller en proceso', enProceso, textosOrden)} />
+              </div>
             {!enProceso.length && <p className="frisa__sub">Ninguna.</p>}
             <ListaOrdenes filas={enProceso} pfPorId={pfPorId} puede={puede} onListo={listo} />
             {puede.ordenes && <LigarExistente onListo={listo} />}
@@ -201,6 +210,7 @@ function EstadoCiclo({ estado }) {
   if (estado === 'cerca') return <span className="frisa-nivel frisa-nivel--amarillo">CERCA</span>
   return <EstadoBadge estado={estado} />
 }
+const textoEstadoCiclo = (e) => (e === 'cerca' ? 'CERCA' : ESTADOS[e]?.label || e)
 function ListaCiclo({ titulo, filas, ciclo, queEs, todas, setTodas }) {
   const lista = filas.filter((f) => todas || f.estado !== 'ok')
     .sort((a, b) => ORDEN_CICLO[a.estado] - ORDEN_CICLO[b.estado] || a.alSiguiente - a.reorden - (b.alSiguiente - b.reorden))
@@ -210,6 +220,7 @@ function ListaCiclo({ titulo, filas, ciclo, queEs, todas, setTodas }) {
     <section className="frisa-restock__seccion frisa-aviso">
       <div className="frisa__barra">
         <h2 className="section-title section-title--small">{titulo}</h2>
+        <ExportarBoton compacto nombreArchivo="Frisa - Restock" vacio={!lista.length} obtenerReporte={() => reporteFrisaCiclo(titulo, lista, textoEstadoCiclo)} />
         <label className="frisa-niveles__toggle"><input type="checkbox" checked={todas} onChange={(e) => setTodas(e.target.checked)} /> Ver todas</label>
       </div>
       <p className="frisa__sub">

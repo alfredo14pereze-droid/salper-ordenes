@@ -1,3 +1,6 @@
+import { textoRango } from '../utils/filtrosUrl'
+import ExportarBoton from '../components/common/ExportarBoton'
+import { reporteRevision } from '../utils/reportesPantallas'
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
 import RequireRole from '../components/common/RequireRole'
 import { Loading, ErrorState } from '../components/common/States'
@@ -133,9 +136,39 @@ function Revision() {
   const delta = prevTotal == null ? null : totalPremios - prevTotal
   const congelada = filas.length > 0 && filas[0].congelada
 
+  // Con el detalle por operación de quienes se ven; si una consulta falla, no
+  // se arma el archivo (saldría incompleto sin que se note).
+  async function obtenerReporte() {
+    const registrosDe = semana.importada ? [] : await Promise.all(filasFiltradas.map(async (f) => {
+      const { data, error: err } = await fetchRegistrosOperadora(semanaId, f.operadora_id)
+      if (err) throw err
+      return { operadora: f.nombre, filas: data || [] }
+    }))
+    const deTodas = 'de toda la semana'
+    return reporteRevision(filasFiltradas, registrosDe, {
+      filtros: [
+        ['Semana', textoRango(semana.fecha_inicio, semana.fecha_fin)],
+        ['Estado', ESTADO[semana.estado]],
+        ['Operador', filtroOperador.trim()],
+      ],
+      kpis: [
+        { etiqueta: 'Total de premios ($)', valor: totalPremios, nota: deTodas },
+        { etiqueta: 'Personas evaluadas', valor: filas.length, nota: deTodas },
+        { etiqueta: 'Valor generado ($)', valor: totalValor, nota: deTodas },
+        { etiqueta: 'Premios de la semana anterior ($)', valor: prevTotal, nota: prevTotal == null ? 'Sin semana anterior' : '' },
+      ],
+      base: baseMejora,
+      mejora: textoMejora,
+      comparado: textoVs,
+    })
+  }
+
   return (
     <div className="page">
-      <h2 className="section-title">Revisión de producción <AyudaModulo id="produccion-revision" /></h2>
+      <div className="section-header">
+        <h2 className="section-title">Revisión de producción <AyudaModulo id="produccion-revision" /></h2>
+        <ExportarBoton compacto nombreArchivo="Revisión de producción" cargando={loadingDetalle} vacio={filasFiltradas.length === 0} obtenerReporte={obtenerReporte} />
+      </div>
       <p className="template-hint">Valor generado = lo que produjo cada operadora (no es su sueldo). Con él se calculan los premios.</p>
 
       <div className="revision__barra">

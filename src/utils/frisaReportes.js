@@ -1,5 +1,6 @@
 // Reportes de Frisa: cada reporte = { titulo, nota, columnas: [{titulo, num?}], filas: [[...]], colores?: [prodOrNull] }.
-// Sirve igual para CSV y para el PDF (components/pdf/FrisaReportePdf.jsx).
+// Sirve igual para el Excel (reporteParaExcel) y para el PDF (components/pdf/FrisaReportePdf.jsx).
+import { fechaCelda, numeroCelda } from './reporte.js'
 import { ESTADOS } from './frisaNiveles.js'
 import { nombreFrisa } from './frisaColores.js'
 import { nombreLisa } from './frisaLisas.js'
@@ -116,14 +117,29 @@ function _reporteCompras(compras, lineas, lineasLisa, { productos = [], lisas = 
   }
 }
 
-const csvCampo = (v) => {
-  const s = String(v ?? '')
-  return /[",\n;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
-}
-
-export function reporteCSV(rep) {
-  const lineas = [rep.columnas.map((c) => csvCampo(c.titulo)).join(','), ...rep.filas.map((f) => f.map(csvCampo).join(','))]
-  return '﻿' + lineas.join('\r\n') + '\r\n'
+// El mismo reporte para el Excel (formato de utils/reporte.js). La fila TOTAL
+// solo va en el PDF: entre los datos se contaría doble al sumar la columna
+// (los totales salen en la hoja "Resumen").
+const esTotal = (fila) => fila.some((v) => typeof v === 'string' && /^TOTAL( ·|$)/.test(v))
+export function reporteParaExcel(rep) {
+  const celda = (v, col) => {
+    if (col.num) return numeroCelda(v)
+    if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return fechaCelda(v)
+    // Fecha y hora cortas del PDF ("5/11/26, 2:00 p.m.") → dd/mm/aaaa.
+    const m = /^(\d{1,2})\/(\d{1,2})\/(\d{2})(, .*)$/.exec(v)
+    return m ? `${m[1].padStart(2, '0')}/${m[2].padStart(2, '0')}/20${m[3]}${m[4]}` : v
+  }
+  return {
+    titulo: `Frisa: ${rep.titulo}`,
+    subtitulo: rep.nota,
+    generado: new Date(),
+    kpis: Object.entries(rep.totales || {}).map(([etiqueta, valor]) => ({ etiqueta, valor })),
+    secciones: [{
+      titulo: rep.titulo,
+      columnas: rep.columnas.map((c) => c.titulo),
+      filas: rep.filas.filter((f) => !esTotal(f)).map((f) => f.map((v, i) => celda(v, rep.columnas[i]))),
+    }],
+  }
 }
 
 export function nombreArchivo(rep, ext) {
