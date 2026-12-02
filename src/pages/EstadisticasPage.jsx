@@ -169,6 +169,16 @@ function EstadisticasPageContent() {
         es puro análisis de lo que ya pasó.
       </p>
 
+      {stats.conFechaImposible.length > 0 && (
+        <p className="form-error" role="alert">
+          No se cuentan {stats.conFechaImposible.length === 1 ? 'esta orden porque tiene' : 'estas órdenes porque tienen'} una fecha
+          imposible (año mal capturado):{' '}
+          {stats.conFechaImposible.map((o, i) => (
+            <span key={o.id}>{i > 0 && ', '}<Link to={`/orden/${o.id}`}>{o.order_number}</Link></span>
+          ))}
+          . Corrígela en la orden o avisa a quien administra el sistema.
+        </p>
+      )}
       <BarraFiltros
         filtros={filtros}
         busqueda={null}

@@ -1,3 +1,4 @@
+import { errorFecha, FECHA_MAXIMA, FECHA_MINIMA } from '../utils/fechasValidas'
 import { esOrdenSimple, procesoDeOrden, normalizarItemsBordado, validarItemsBordado } from '../utils/bordadoOrden'
 import { limpiarRoster } from '../utils/roster'
 import { useEffect, useMemo, useState } from 'react'
@@ -569,6 +570,12 @@ function NewOrderForm() {
 
     if (!form.orderTypeKey) {
       setSubmitError(new Error('Elige el tipo de orden.'))
+      return
+    }
+    const fechaMal = errorFecha(form.requestedDeliveryDate, 'fecha de entrega')
+      || (CAPTURA_FECHA_CREACION_HABILITADA ? errorFecha(form.createdAt, 'fecha de creación') : null)
+    if (fechaMal) {
+      setSubmitError(new Error(fechaMal))
       return
     }
     if (esFrisa) {
@@ -1244,6 +1251,7 @@ function NewOrderForm() {
               type="date"
               className="input"
               value={form.createdAt}
+              min={FECHA_MINIMA}
               max={new Date().toISOString().slice(0, 10)}
               onChange={(e) => updateField('createdAt', e.target.value)}
             />
@@ -1256,6 +1264,8 @@ function NewOrderForm() {
             type="date"
             className="input"
             value={form.requestedDeliveryDate}
+            min={FECHA_MINIMA}
+            max={FECHA_MAXIMA}
             onChange={(e) => updateField('requestedDeliveryDate', e.target.value)}
           />
         </label>

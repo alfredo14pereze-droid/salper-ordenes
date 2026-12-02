@@ -1,3 +1,4 @@
+import { errorFecha, FECHA_MAXIMA, FECHA_MINIMA } from '../../utils/fechasValidas'
 import { useState } from 'react'
 import { updateOrderDetails, setOrdenNumeroCorte, setOrdenEquipo } from '../../services/ordersService'
 import { formatDate, computeProductionWindow } from '../../utils/dates'
@@ -61,6 +62,11 @@ export default function OrderDetailsCard({ order, orderTypes, onUpdated }) {
 
   async function handleSave(e) {
     e.preventDefault()
+    const fechaMal = errorFecha(form.requestedDeliveryDate, 'fecha de entrega')
+    if (fechaMal) {
+      setError(new Error(fechaMal))
+      return
+    }
     setSaving(true)
     setError(null)
 
@@ -181,6 +187,8 @@ export default function OrderDetailsCard({ order, orderTypes, onUpdated }) {
             type="date"
             className="input"
             value={form.requestedDeliveryDate}
+            min={FECHA_MINIMA}
+            max={FECHA_MAXIMA}
             onChange={(e) => updateField('requestedDeliveryDate', e.target.value)}
           />
         </label>

@@ -14,7 +14,8 @@
 //   traerlo), se usa updated_at como respaldo en vez de descartarla.
 import { differenceInCalendarDays, format, parseISO } from 'date-fns'
 import { es } from 'date-fns/locale'
-import { STATUS_GROUPS } from '../lib/constants'
+import { STATUS_GROUPS } from '../lib/constants.js'
+import { fechaImposible } from './fechasValidas.js'
 
 function toDate(value) {
   if (!value) return null
@@ -27,7 +28,14 @@ function firstReached(history, status) {
 }
 
 export function computeOrderStats(orders, historyByOrder) {
-  const nonCancelled = (orders || []).filter((o) => !o.cancelled_at)
+  // 2026-12-01 — una orden con una fecha imposible (año 0026 por un error de
+  // captura) no entra a ningún cálculo de tiempos: una sola daba 730,000 días
+  // y disparaba los promedios. Se regresan aparte para avisar en pantalla.
+  const conFechaImposible = (orders || []).filter((o) => !o.cancelled_at && (
+    fechaImposible(o.created_at) || fechaImposible(o.requested_delivery_date)
+    || (historyByOrder[o.id] || []).some((h) => fechaImposible(h.changed_at))))
+  const imposibles = new Set(conFechaImposible.map((o) => o.id))
+  const nonCancelled = (orders || []).filter((o) => !o.cancelled_at && !imposibles.has(o.id))
   const completedOrders = nonCancelled.filter((o) => o.status === 'completado')
 
   // --- Tiempo de producción + entrega a tiempo, por orden completada ---
@@ -166,5 +174,6 @@ export function computeOrderStats(orders, historyByOrder) {
     activeCount: activeOrders.length,
     monthlyTrend,
     maxMonthlyCount,
+    conFechaImposible,
   }
 }
