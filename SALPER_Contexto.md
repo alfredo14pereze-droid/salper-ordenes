@@ -9098,5 +9098,5 @@ Problema: Estadísticas mostraba tiempos promedio de cientos de miles de días. 
   orden y la tarjeta de detalles no guardan fechas con año fuera de rango ("el año debe llevar 4 números"); los `<input type=date>`
   llevan min/max. `orderStats.js` deja fuera de todos los cálculos las órdenes con fechas imposibles y las devuelve en
   `conFechaImposible`; Estadísticas las enlista en un aviso rojo para corregirlas.
-- Pendiente de confirmar con Alfredo: BOR-005 (entrega 2026-06-11, creada 2026-10-16) y ESC-012 (entrega 2026-06-26, creada
+- Confirmado por Alfredo el 2026-12-02 que están bien así (no se cambian): BOR-005 (entrega 2026-06-11, creada 2026-10-16) y ESC-012 (entrega 2026-06-26, creada
   2026-08-25) tienen entrega antes de creación; cuentan como atrasadas pero no inflan el promedio.
