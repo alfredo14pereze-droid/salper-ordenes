@@ -9017,7 +9017,7 @@ Contacto de la landing actualizado: correos ventas@gruposalper.com y salperdepor
 - Celular: las opciones largas del formulario de cotización (`.ps-chip--check`) ya se parten en renglones; antes
   ensanchaban la página 18 px en 375 px.
 
-## 2026-12-01 — Filtros de búsqueda, estadísticas desplegables y exportar a Excel/PDF (rama `filtros-y-exportar`, sin SQL, SIN subir)
+## 2026-12-01 — Filtros de búsqueda, estadísticas desplegables y exportar a Excel/PDF (rama `filtros-y-exportar`, sin SQL, en `main`/producción desde 2026-12-02)
 
 Pedido de Alfredo en 4 fases. Todo es frontend: no hay migraciones, RPC ni cambios en `supabase/` o `api/`. La rama sale de `main`
 a576ba6 (worktree `~/salper-ordenes-filtros`). Commits: A 4c59e67, B efc65da + 39ffc16, C 05c80c4, y D (el que agrega esta nota).
@@ -9085,4 +9085,18 @@ a576ba6 (worktree `~/salper-ordenes-filtros`). Commits: A 4c59e67, B efc65da + 3
   mover las cifras. Solo avisan Movimientos de Inventario, Movimientos de Frisa y su reporte (`avisoTope`).
 - Manuales en la base que todavía dicen CSV: `atr` y `produccion-revision` (hace falta SQL; preguntar antes). Los manuales tampoco
   explican aún los filtros nuevos ni el buscador global.
-- Subir a `main`: falta que Alfredo lo pida.
+- Subido a `main` el 2026-12-02 a pedido de Alfredo (674c215).
+
+## 2026-12-02 — Fechas imposibles (rama `fechas-imposibles`, sin SQL de esquema, en `main`/producción a531dbb)
+
+Problema: Estadísticas mostraba tiempos promedio de cientos de miles de días. Causa: ESC-030 (Colegio Echavarría) se capturó con
+`created_at` en el año 0026 (y su primer renglón de historial igual). Era la única orden así; el historial tenía 684 filas (sin tope).
+
+- Datos: Alfredo corrigió ESC-030 en la base el 2026-12-02 (creada 2026-09-24; historial en_confirmacion 2026-09-24, confirmado
+  2026-09-24 21:13, completado 2026-10-29). Verificado: 0 órdenes y 0 renglones de historial con año < 2000.
+- App: `utils/fechasValidas.js` (`FECHA_MINIMA` 2020-01-01, `FECHA_MAXIMA` 2100-12-31, `fechaImposible`, `errorFecha`). Nueva
+  orden y la tarjeta de detalles no guardan fechas con año fuera de rango ("el año debe llevar 4 números"); los `<input type=date>`
+  llevan min/max. `orderStats.js` deja fuera de todos los cálculos las órdenes con fechas imposibles y las devuelve en
+  `conFechaImposible`; Estadísticas las enlista en un aviso rojo para corregirlas.
+- Pendiente de confirmar con Alfredo: BOR-005 (entrega 2026-06-11, creada 2026-10-16) y ESC-012 (entrega 2026-06-26, creada
+  2026-08-25) tienen entrega antes de creación; cuentan como atrasadas pero no inflan el promedio.
