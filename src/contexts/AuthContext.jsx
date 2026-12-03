@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, useCallback } from 'react'
+import { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { fetchMyProfile, signIn as signInRequest, signOut as signOutRequest } from '../services/authService'
 import { fetchRolPermisos } from '../services/permisosService'
@@ -42,16 +42,24 @@ export function AuthProvider({ children }) {
   // de que `loading` pase a false, para que la primera pantalla ya use los
   // permisos reales. Si falla (o V125 aún no está aplicada) setPermisosMap
   // queda en null y permissions.js usa sus valores fijos de siempre.
-  const loadProfile = useCallback(async (userId) => {
+  // `enFondo`: recarga sin que el usuario haya hecho nada (volver a la app,
+  // refrescar el token). Si la red falla en ese momento NO se borra el perfil
+  // ni los permisos que ya había: con el perfil en null la pantalla se
+  // quedaría sin rol y escondería lo que la persona estaba usando.
+  const loadProfile = useCallback(async (userId, { enFondo = false } = {}) => {
     if (!userId) {
       setProfile(null)
       setPermisosMap(null)
       return
     }
     const [{ data }, permisos] = await Promise.all([fetchMyProfile(userId), fetchRolPermisos()])
-    setPermisosMap(permisos.error ? null : permisos.data)
-    setProfile(data || null)
+    if (!permisos.error) setPermisosMap(permisos.data)
+    else if (!enFondo) setPermisosMap(null)
+    if (data || !enFondo) setProfile(data || null)
   }, [])
+
+  // Usuario con el que ya está armada la pantalla (undefined = todavía no se sabe).
+  const usuarioCargado = useRef(undefined)
 
   useEffect(() => {
     if (!supabase) {
@@ -62,6 +70,7 @@ export function AuthProvider({ children }) {
     supabase.auth.getSession().then(async ({ data: { session: initialSession } }) => {
       setSession(initialSession)
       await loadProfile(initialSession?.user?.id)
+      usuarioCargado.current = initialSession?.user?.id || null
       setLoading(false)
     })
 
@@ -76,14 +85,30 @@ export function AuthProvider({ children }) {
     // usuario no hubiera hecho nada. Ahora `loading` solo se usa para
     // una transición real de sesión (entrar/salir) — un refresco de
     // token de fondo actualiza el perfil sin desmontar nada.
+    //
+    // 2026-12-02 — seguía pasando: al regresar a la app (minimizar, cambiar
+    // de app o de pestaña) Supabase revisa la sesión guardada y vuelve a
+    // avisar 'SIGNED_IN' con el MISMO usuario (auth-js, _recoverAndRefresh).
+    // Eso caía en la rama de entrar/salir → <Loading/> → se desmontaba todo
+    // y se perdía lo capturado en cualquier pantalla. Ahora solo es
+    // transición real si cambia el usuario (entró alguien o se salió); con
+    // el mismo usuario se actualiza el perfil en segundo plano.
     const { data: listener } = supabase.auth.onAuthStateChange(async (event, nextSession) => {
-      setSession(nextSession)
-      if (event === 'SIGNED_IN' || event === 'SIGNED_OUT') {
+      // Mismo usuario → se conserva el mismo objeto `user`, para que las
+      // pantallas que dependen de él no vuelvan a cargar ni limpien nada.
+      setSession((prev) =>
+        nextSession && prev?.user && prev.user.id === nextSession.user?.id
+          ? { ...nextSession, user: prev.user }
+          : nextSession,
+      )
+      const usuario = nextSession?.user?.id || null
+      if (usuario !== usuarioCargado.current) {
         setLoading(true)
-        await loadProfile(nextSession?.user?.id)
+        await loadProfile(usuario)
+        usuarioCargado.current = usuario
         setLoading(false)
       } else {
-        await loadProfile(nextSession?.user?.id)
+        await loadProfile(usuario, { enFondo: true })
       }
     })
 

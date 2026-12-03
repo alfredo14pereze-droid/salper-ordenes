@@ -9100,3 +9100,17 @@ Problema: Estadísticas mostraba tiempos promedio de cientos de miles de días. 
   `conFechaImposible`; Estadísticas las enlista en un aviso rojo para corregirlas.
 - Confirmado por Alfredo el 2026-12-02 que están bien así (no se cambian): BOR-005 (entrega 2026-06-11, creada 2026-10-16) y ESC-012 (entrega 2026-06-26, creada
   2026-08-25) tienen entrega antes de creación; cuentan como atrasadas pero no inflan el promedio.
+
+## 2026-12-02 — No se borra lo capturado al minimizar la app (sin SQL, rama `no-borrar-al-volver`)
+Problema: al minimizar la app, cambiar de app o de pestaña y regresar, se perdía lo que se estaba capturando en cualquier
+pantalla. Causa: al volver a ser visible, Supabase (auth-js `_recoverAndRefresh`) avisa `SIGNED_IN` otra vez con el MISMO
+usuario; `AuthContext` lo trataba como entrar/salir → `loading=true` → `App.jsx` muestra «Cargando…» y desmonta todas las
+rutas (el arreglo V44 solo cubría `TOKEN_REFRESHED`).
+- Arreglo (`contexts/AuthContext.jsx`): solo es transición real (con «Cargando…») si cambia el usuario (`usuarioCargado`); con
+  el mismo usuario se recarga el perfil en segundo plano, se conserva el mismo objeto `user` y, si la red falla en ese momento,
+  no se borran perfil ni permisos.
+- Probado en un ejemplo local con el AuthContext real y Supabase falso (`.claude/harness-sesion`, `window.__authCbs`):
+  la versión de main se pone en «Cargando…» y vuelve a armar la pantalla; la arreglada deja el campo igual; `SIGNED_OUT`
+  sigue mandando al login.
+- Fuera de alcance: si el celular cierra la app en segundo plano (pasa en iPhone con poca memoria), la página arranca de cero;
+  eso solo se cubre con borradores por pantalla (hoy solo Nueva orden guarda borrador).
