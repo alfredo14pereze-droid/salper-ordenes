@@ -271,7 +271,7 @@ function NewOrderForm() {
   const { productos, refresh: refreshProductos } = useProductosByCliente(form.clientId)
   const [items, setItems] = useState(() => {
     if (atrPrefill?.prendas?.length) {
-      return atrPrefill.prendas.map((g) => ({ ...emptyItem(), ...prendaDesdeProducto(g.producto), sizes: g.sizes.map((x) => ({ ...x })) }))
+      return atrPrefill.prendas.map((g) => ({ ...emptyItem(), ...prendaDesdeProducto(g.producto, { telas: g.producto.tela ? [g.producto.tela] : [] }), sizes: g.sizes.map((x) => ({ ...x })) }))
     }
     return initialDraft?.items?.length > 0 ? initialDraft.items : [emptyItem()]
   })

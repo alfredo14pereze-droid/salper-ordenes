@@ -33,8 +33,13 @@ export async function fetchAtrProductos() {
     .eq('cliente_id', cli.id)
     .order('nombre')
   if (r.error) return r
+  // Nombre de la tela (tafetán): la orden de taller guarda tela_id Y tela_nombre.
+  const telaIds = [...new Set(r.data.map((p) => p.tela_id).filter(Boolean))]
+  const t = telaIds.length ? await supabase.from('telas').select('id, nombre').in('id', telaIds) : { data: [] }
+  if (t.error) return { data: null, error: t.error }
+  const telaPorId = Object.fromEntries((t.data || []).map((x) => [x.id, x]))
   return {
-    data: r.data.map((p) => ({ ...p, con_bolsa: !!p.especificaciones?.bolsa })),
+    data: r.data.map((p) => ({ ...p, con_bolsa: !!p.especificaciones?.bolsa, tela: telaPorId[p.tela_id] || null })),
     error: null,
   }
 }
