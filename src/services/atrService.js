@@ -28,7 +28,8 @@ export async function fetchAtrProductos() {
   if (!cli) return { data: null, error: new Error('No existe el cliente ATR.') }
   const r = await supabase
     .from('productos')
-    .select('id, nombre, garment, color, pantone, tela_id, foto_url, tallas, especificaciones')
+    // `bordados`: el logo de ATR (pecho izquierdo) se copia a la orden de taller, como en Nueva orden.
+    .select('id, nombre, garment, color, pantone, tela_id, foto_url, tallas, especificaciones, bordados')
     .eq('cliente_id', cli.id)
     .order('nombre')
   if (r.error) return r
