@@ -15,7 +15,9 @@ import FoliosExternosField from './FoliosExternosField'
 // administradores de tienda — ver canEditOrder), aparece un botón "Editar" que cambia a un formulario;
 // si no, es de solo lectura. La validación real vive en el servidor
 // (update_order_details), esto solo decide qué mostrar.
-export default function OrderDetailsCard({ order, orderTypes, onUpdated }) {
+// sinTitulo (2026-12-11): dentro de la sección desplegable «Detalles» del
+// detalle de orden solo queda el botón Editar.
+export default function OrderDetailsCard({ order, orderTypes, onUpdated, sinTitulo = false }) {
   const { role } = useAuth()
   const [editing, setEditing] = useState(false)
   const [form, setForm] = useState({
@@ -219,9 +221,11 @@ export default function OrderDetailsCard({ order, orderTypes, onUpdated }) {
   return (
     <>
       <div className="section-header">
-        <h3 className="section-title section-title--small" style={{ marginBottom: 0 }}>
-          Detalles
-        </h3>
+        {sinTitulo ? <span /> : (
+          <h3 className="section-title section-title--small" style={{ marginBottom: 0 }}>
+            Detalles
+          </h3>
+        )}
         {editable && (
           <button type="button" className="btn btn--ghost" onClick={startEditing}>
             Editar

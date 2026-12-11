@@ -23,12 +23,12 @@ titulo: Crear una orden
 ### Cómo crear una orden
 
 1. En el menú, entra a **Nueva orden**.
-2. Si toda la orden es de mostrador, prende **Venta de mostrador** (ver "Cómo hacer una orden de venta de mostrador").
-3. Elige el **Tipo de orden**.
+2. Si toda la orden es de mostrador, prende **Venta de mostrador** en el recuadro de arriba (ver "Cómo hacer una orden de venta de mostrador").
+3. En **Datos de la orden** elige el **Tipo de orden**.
 4. Elige el **Cliente**. La lista solo muestra los clientes de ese tipo de orden.
 5. Pon la **Fecha de entrega**.
-6. Captura las **Prendas** (ver "Cómo capturar las prendas y sus tallas").
-7. Abre **Notas y fotos (opcional)** si quieres agregar **Notas de la orden** o **Fotos de referencia**.
+6. Captura las **Prendas** (ver "Cómo capturar las prendas y sus tallas"). A la vista están prenda, color, tela, bordado/impresión y tallas; **manga, vivos, cuello, puños, logotipos y números** van en **Detalles de la prenda** (tócalo para abrirlo; si ya tiene algo capturado, se abre solo).
+7. Abre **Más datos (opcional)** si quieres agregar **Folios del control anterior**, **Notas de la orden** o **Fotos de referencia**.
 8. En **Precios y pago** pon el precio de cada prenda y, si dejaron anticipo, captúralo.
 9. Dale clic en **Crear orden**.
 10. Se abre la orden nueva con la vista previa de su PDF. Si lo necesitas, descárgalo desde ahí.
@@ -71,7 +71,7 @@ Sirve cuando el cliente te manda su pedido en papel, foto o PDF.
 
 ### Cómo hacer una orden de venta de mostrador
 
-1. Hasta arriba prende **Venta de mostrador**.
+1. En el recuadro de hasta arriba prende **Venta de mostrador**.
 2. Captura la orden como siempre.
 3. No se piden precios, anticipo ni factura.
 
@@ -81,10 +81,10 @@ Sirve cuando el cliente te manda su pedido en papel, foto o PDF.
 
 Un pedido junta varias órdenes del mismo cliente con un solo anticipo, abonos y factura. Ver el manual **Pedidos**.
 
-1. En **Pedido** elige:
-   - **Orden suelta**: la orden va sola (lo normal).
-   - **Nuevo pedido**: se crea un pedido con esta orden. Abajo sale **Pedido nuevo**, donde pones el anticipo del pedido y si **¿Requiere factura?**.
-   - **Agregar a pedido existente**: elige el pedido de la lista (sale su folio, cliente y saldo).
+1. En **Pedido** (recuadro de hasta arriba) elige:
+   - **Suelta**: la orden va sola (lo normal).
+   - **Nuevo**: se crea un pedido con esta orden. Abajo sale **Pedido nuevo**, donde pones el anticipo del pedido y si **¿Requiere factura?**.
+   - **Existente**: elige el pedido de la lista (sale su folio, cliente y saldo).
 2. Cuando la orden va en un pedido, el anticipo **no** se pone en la orden: se registra en el pedido.
 
 ### Cómo hacer una orden de maquila

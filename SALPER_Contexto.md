@@ -9166,3 +9166,40 @@ solo guarda **quién ve qué KPI** y su meta (`kpi_asignaciones`).
   "atrasadas hoy". Las etapas sublimado e impresión casi no se marcan con Iniciar (1/53 y 8/53 medibles), así que sus horas
   promedio salen con muy pocas órdenes. Lo surtido no se captura en todas las órdenes (nov: 18 de 52 sin captura) y esas
   no entran a remisiones exactas.
+
+## 2026-12-11 — Nueva orden y detalle de orden más limpios (rama `limpiar-ordenes`, sin SQL de esquema; app SIN publicar)
+
+Pedido de Alfredo: "limpia la pantalla de nueva orden y el detalle de una orden ya creada, no tanta información". Eligió la
+**Opción 1** después de ver una demo (artifact privado "SALPER — Demo: pantallas más limpias"). No se quitó ninguna función;
+solo se reacomodó y se plegó. Las pantallas de estación (`EstacionOrderPage`) no cambian.
+
+- **Nueva orden** (`NewOrderPage.jsx`): Venta de mostrador + Pedido en un recuadro compacto (`.alta-compacto`;
+  `VentaMostradorToggle compacto` solo muestra texto si está activo o hay aviso; botones Suelta/Nuevo/Existente con el nombre
+  completo en `aria-label`). Tipo, cliente, equipo/maquila y fechas en el `fieldset` "Datos de la orden". "Folios del
+  control anterior" pasó a **"Más datos (opcional)"** junto con notas y fotos (abre solo si el borrador trae folios o notas).
+- **Cada prenda** (`OrderItemsEditor`, también al editar prendas en el detalle): a la vista prenda, ¿fabrica o compra?,
+  color, pantone, bolsas (V47 lo pidió a la vista), tela, bordado/impresión y tallas. Manga, vivos, cuello, puños,
+  logotipos, números, observaciones y la hoja de operaciones van en **"Detalles de la prenda"** (`<details>`), que se abre
+  solo si la prenda ya trae algo de eso (catálogo o al editar) y cerrado dice cuántos tiene capturados. Las validaciones no
+  cambian (ninguno de esos campos es obligatorio).
+- **Detalle** (`OrderDetailPage.jsx`): una sola columna. Encabezado: número, cliente, tipo, "Entrega: fecha" y un solo
+  botón **"PDF ▾"** (`components/orders/MenuPdf.jsx`: PDF interno, PDF para cliente y Remisión si está entregada). Folios,
+  equipo, corte y producto ya solo salen en Detalles (antes también en el encabezado). A la vista: avisos, barra de estados,
+  Entrega rápida, entrega forzada, Estado + tiempo estimado, etiqueta ATR, **Prendas** y **Fotos**. Lo demás en
+  `SeccionDesplegable` (`useDesplegables('orden', …, { abrirPrimera: false })`: todas cerradas, se recuerda en
+  `salper:desplegables:orden`): Detalles (+ folio externo Frisa), Dinero y documentos (Cobro, Pagos, Pedido, Facturación,
+  Documentos; solo "Documentos" sin permisos de finanzas), Producción (Etapas, Corte, Bordado, Diseños, Diseño autorizado,
+  Surtido; solo si algo aplica), Notas internas (contador "Pendiente"/"Resuelta"), Historial (estados + cambios V178) y Zona
+  de administrador. Los errores de "La orden se creó, pero…" ahora salen todos arriba (antes dentro de cada tarjeta).
+  `OrderDetailsCard`/`OrderNotesCard` aceptan `sinTitulo`; `useDesplegables` acepta `{ abrirPrimera }` (default true).
+- **Diferencia con la demo:** la sección Dinero no lleva el saldo en el título. El saldo real depende de pedido, mostrador,
+  total manual/calculado y abonos de crédito (V227); repetir ese cálculo fuera de sus tarjetas podía mostrar una cifra
+  distinta. Se dejó sin contador.
+- **Ayuda y manuales:** `ayudaModulos.js` (nueva-orden, detalle-orden) y `supabase/manuales/ordenes/1_nueva-orden.md` y
+  `2_detalle-orden.md` actualizados. Para la base: `supabase/datos_2026-12-11_manuales_ordenes_limpias.sql` cambia solo los
+  párrafos afectados con `replace` y solo si siguen como estaban (comprobación `true · true`). **SIN APLICAR**: esperar el OK
+  de Alfredo.
+- **Probado:** 346 pruebas `node --test` + `vite build`. Ejemplo local sin base (`.claude/harness-limpiar/`, servidor
+  `salper-limpiar-harness`, puerto 5232, sin commit) con la pantalla real a 375 px y 1280 px: sin desbordes, secciones
+  abren/cierran, "Detalles de la prenda" cuenta lo capturado, menú PDF abre la vista previa. También abre bien con
+  contabilidad. **No probado** con sesión ni datos reales, ni con los demás roles (la lógica de quién ve qué tarjeta es la misma de antes).

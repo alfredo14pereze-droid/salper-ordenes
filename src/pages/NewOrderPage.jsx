@@ -62,6 +62,10 @@ import { ACEPTA_FOTO_O_PDF } from '../utils/archivos'
 import AyudaModulo from '../components/common/AyudaModulo'
 import { prendaDesdeProducto } from '../utils/productoCatalogo'
 
+// 2026-12-11 — en el recuadro compacto de arriba los botones van cortos (el
+// nombre completo queda en aria-label y title).
+const AGRUPACION_CORTA = { suelta: 'Suelta', nuevo: 'Nuevo', existente: 'Existente' }
+
 const initialForm = {
   // Fase 1A — toda la orden es venta de mostrador: sin precio, anticipo ni factura.
   ventaMostrador: false,
@@ -252,6 +256,11 @@ function NewOrderForm() {
       (initialDraft.items || []).some((it) => it.garment?.trim() || it.sizes?.some((s) => s.talla?.trim())))
   )
   const [draftDismissed, setDraftDismissed] = useState(false)
+  // 2026-12-11 — "Más datos (opcional)" (folios del control anterior, notas y
+  // fotos) arranca abierto si el borrador ya trae algo ahí.
+  const [masDatosAbierto, setMasDatosAbierto] = useState(
+    () => !atrPrefill && !!(initialDraft?.form?.foliosExternos?.length || initialDraft?.form?.description?.trim())
+  )
 
   // V176 — "+ Nueva orden" desde un pedido: la orden entra a ese pedido.
   const pedidoDesdeRuta = location.state?.pedidoId || ''
@@ -994,9 +1003,13 @@ function NewOrderForm() {
       )}
 
       <form className="order-form" onSubmit={handleSubmit}>
-        {/* Fase 1A — primer paso: ¿toda la orden es venta de mostrador? */}
+        {/* Fase 1A — primer paso: ¿toda la orden es venta de mostrador? y V176 —
+            ¿va sola o en un pedido? 2026-12-11: los dos en un recuadro compacto. */}
+        {(!esClienteAtr || puedePedidos) && (
+        <div className="alta-compacto">
         {!esClienteAtr && (
         <VentaMostradorToggle
+          compacto
           checked={ventaMostrador}
           onChange={(v) => updateField('ventaMostrador', v)}
           disabled={mostradorPorPedido}
@@ -1012,12 +1025,10 @@ function NewOrderForm() {
         />
         )}
 
-        {/* V176 — ¿la orden va sola o en un pedido? */}
         {puedePedidos && (
           <div className="agrupacion">
-            <span className="field-label" style={{ marginBottom: 6, display: 'block' }}>
-              Pedido
-            </span>
+            <div className="alta-compacto__pedido">
+            <span className="field-label">Pedido</span>
             <div className="seg" role="group" aria-label="Orden suelta o en un pedido">
               {AGRUPACIONES.map((a) => (
                 <button
@@ -1025,11 +1036,14 @@ function NewOrderForm() {
                   type="button"
                   className={'seg__btn' + (agrupacion === a.key ? ' seg__btn--on' : '')}
                   aria-pressed={agrupacion === a.key}
+                  aria-label={a.label}
+                  title={a.label}
                   onClick={() => updateField('agrupacion', a.key)}
                 >
-                  {a.label}
+                  {AGRUPACION_CORTA[a.key] || a.label}
                 </button>
               ))}
+            </div>
             </div>
             {agrupacion === 'nuevo' && (
               <p className="pantone-hint" style={{ margin: '6px 0 0' }}>
@@ -1058,7 +1072,12 @@ function NewOrderForm() {
             )}
           </div>
         )}
+        </div>
+        )}
 
+        {/* 2026-12-11 — tipo, cliente y fecha de entrega juntos. */}
+        <fieldset className="alta-grupo">
+        <legend>Datos de la orden</legend>
         <div>
           <span className="field-label" style={{ marginBottom: 6, display: 'block' }}>
             Tipo de orden *
@@ -1275,18 +1294,11 @@ function NewOrderForm() {
             {deliveryLoad.pieces.toLocaleString('es-MX')} prenda{deliveryLoad.pieces === 1 ? '' : 's'} esos días.
           </p>
         )}
+        </fieldset>
 
-        {esFrisa ? (
-          // V218 — en Frisa: un folio externo de texto libre (folio de nuestro control interno).
-          <FolioExternoInput value={form.folioExternoFrisa || ''} onChange={(v) => updateField('folioExternoFrisa', v)} />
-        ) : (
-        <div>
-          <span className="field-label" style={{ marginBottom: 6, display: 'block' }}>
-            Folios del control anterior
-          </span>
-          <FoliosExternosField value={form.foliosExternos} onChange={(v) => updateField('foliosExternos', v)} />
-        </div>
-        )}
+        {/* V218 — en Frisa: un folio externo de texto libre (folio de nuestro control interno).
+            Los folios del control anterior (las demás) van en "Más datos". */}
+        {esFrisa && <FolioExternoInput value={form.folioExternoFrisa || ''} onChange={(v) => updateField('folioExternoFrisa', v)} />}
 
         {!esFrisa && (
         <div>
@@ -1313,9 +1325,20 @@ function NewOrderForm() {
         </div>
         )}
 
-        <details className="form-optional">
-          <summary>Notas y fotos (opcional)</summary>
+        <details className="form-optional" open={masDatosAbierto} onToggle={(e) => setMasDatosAbierto(e.currentTarget.open)}>
+          <summary>
+            Más datos (opcional){' '}
+            <span className="form-optional__que">· {esFrisa ? 'notas y fotos' : 'folios del control anterior, notas y fotos'}</span>
+          </summary>
           <div className="form-optional__body">
+            {!esFrisa && (
+              <div>
+                <span className="field-label" style={{ marginBottom: 6, display: 'block' }}>
+                  Folios del control anterior
+                </span>
+                <FoliosExternosField value={form.foliosExternos} onChange={(v) => updateField('foliosExternos', v)} />
+              </div>
+            )}
             <label>
               Notas de la orden
               <textarea

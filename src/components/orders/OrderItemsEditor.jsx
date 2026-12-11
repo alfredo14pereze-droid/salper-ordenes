@@ -190,6 +190,25 @@ function OrderItemsEditorGeneral({
     }
   }
 
+  // 2026-12-11 — "Detalles de la prenda": abierto si la prenda ya trae algo de
+  // eso (al editar o si el catálogo lo llenó), o si se abrió a mano.
+  const [detallesManual, setDetallesManual] = useState(() => new Map())
+  function capturadosDetalles(item) {
+    const campos = ['manga', 'vivos', 'cuello', 'punos', 'logotipos', 'numeros', 'observaciones']
+    const n = campos.filter((c) => String(item[c] ?? '').trim()).length
+    return n + (typeof item.prenda_operaciones === 'string' && item.prenda_operaciones ? 1 : 0)
+  }
+  // Prendas de órdenes viejas pueden no traer id: se usa su posición.
+  const llaveDetalles = (item) => item.id ?? `i${items.indexOf(item)}`
+  function detallesAbierto(item) {
+    const k = llaveDetalles(item)
+    return detallesManual.has(k) ? detallesManual.get(k) : capturadosDetalles(item) > 0
+  }
+  function marcarDetalles(item, abierto) {
+    if (abierto === detallesAbierto(item)) return
+    setDetallesManual((m) => new Map(m).set(llaveDetalles(item), abierto))
+  }
+
   const grandTotal = items.reduce(
     (sum, item) => sum + item.sizes.reduce((s, sz) => s + (Number(sz.cantidad) || 0), 0),
     0
@@ -246,7 +265,8 @@ function OrderItemsEditorGeneral({
 
             {/* V61 — mismo orden que la orden física en papel: Prenda, Color,
                 Manga, Vivos, Cuello, Puños, Tela, Logotipos, Números, Tallas.
-                Sin campos nuevos; solo se reordenaron los que ya existían. */}
+                2026-12-11: a la vista solo Prenda, Color, Tela, bordado/impresión
+                y Tallas; el resto en "Detalles de la prenda" (más abajo). */}
             <div className="item-fields">
               <label>
                 Prenda
@@ -300,44 +320,6 @@ function OrderItemsEditorGeneral({
                   </div>
                 </div>
               )}
-              {prendasOps && prendasOps.length > 0 && (() => {
-                const valor = prendaOperacionesDe(item, clienteNombre, prendasOps)
-                const sugerida = typeof item.prenda_operaciones !== 'string' && valor
-                const catalogo = prendasOps.filter((o) => !esHoja(o.valor))
-                const hojas = prendasOps.filter((o) => esHoja(o.valor))
-                return (
-                  <label>
-                    Operaciones (hoja para fábrica)
-                    <select
-                      className="input"
-                      value={valor}
-                      onChange={(e) => updateItem(itemIndex, { prenda_operaciones: e.target.value })}
-                    >
-                      <option value="">Sin hoja de operaciones</option>
-                      {hojas.length > 0 && (
-                        <optgroup label="Hojas guardadas">
-                          {hojas.map((o) => (
-                            <option key={o.valor} value={o.valor}>
-                              {o.etiqueta}
-                            </option>
-                          ))}
-                        </optgroup>
-                      )}
-                      <optgroup label="Prenda completa del catálogo">
-                        {catalogo.map((o) => (
-                          <option key={o.valor} value={o.valor}>
-                            {o.etiqueta}
-                          </option>
-                        ))}
-                      </optgroup>
-                      {valor && !prendasOps.some((o) => o.valor === valor) && (
-                        <option value={valor}>{esHoja(valor) ? 'Hoja guardada' : valor} (ya no existe)</option>
-                      )}
-                    </select>
-                    {sugerida && <span className="template-hint">Sugerida por la prenda y el cliente. Sale en el PDF interno.</span>}
-                  </label>
-                )
-              })()}
               <label>
                 Color
                 {isSublimacion ? (
@@ -432,46 +414,6 @@ function OrderItemsEditorGeneral({
                   </div>
                 </div>
               )}
-              {showCuelloManga && (
-              <label>
-                Manga
-                <input
-                  type="text"
-                  className="input"
-                  value={item.manga || ''}
-                  onChange={(e) => updateItem(itemIndex, { manga: e.target.value })}
-                />
-              </label>
-              )}
-              <label>
-                Vivos
-                <input
-                  type="text"
-                  className="input"
-                  value={item.vivos || ''}
-                  onChange={(e) => updateItem(itemIndex, { vivos: e.target.value })}
-                />
-              </label>
-              {showCuelloManga && (
-              <label>
-                Cuello
-                <input
-                  type="text"
-                  className="input"
-                  value={item.cuello || ''}
-                  onChange={(e) => updateItem(itemIndex, { cuello: e.target.value })}
-                />
-              </label>
-              )}
-              <label>
-                Puños
-                <input
-                  type="text"
-                  className="input"
-                  value={item.punos || ''}
-                  onChange={(e) => updateItem(itemIndex, { punos: e.target.value })}
-                />
-              </label>
               <div>
                 <span className="field-label" style={{ marginBottom: 6, display: 'block' }}>
                   Tela{esComprada(item) ? '' : ' *'}
@@ -487,15 +429,6 @@ function OrderItemsEditorGeneral({
               />
               )}
               </div>
-              <label>
-                Logotipos
-                <input
-                  type="text"
-                  className="input"
-                  value={item.logotipos || ''}
-                  onChange={(e) => updateItem(itemIndex, { logotipos: e.target.value })}
-                />
-              </label>
               {/* Bordado e impresión van junto a Logotipos (pedido explícito:
                   a la vista, no hasta abajo de la prenda). V40: sublimación
                   nunca lleva bordado — los botones ni se ofrecen; si una prenda
@@ -535,29 +468,6 @@ function OrderItemsEditorGeneral({
                     />
                   )}
                 </div>
-              )}
-              <label>
-                Números
-                <input
-                  type="text"
-                  className="input"
-                  value={item.numeros || ''}
-                  onChange={(e) => updateItem(itemIndex, { numeros: e.target.value })}
-                />
-              </label>
-              {/* V133 — viene del catálogo de productos (se puede editar o
-                  borrar aquí sin tocar el catálogo). Solo se muestra si la
-                  prenda la trae, para no agregar un campo vacío a todas. */}
-              {!!item.producto_id && (
-                <label>
-                  Observaciones
-                  <input
-                    type="text"
-                    className="input"
-                    value={item.observaciones || ''}
-                    onChange={(e) => updateItem(itemIndex, { observaciones: e.target.value })}
-                  />
-                </label>
               )}
             </div>
 
@@ -706,6 +616,137 @@ function OrderItemsEditorGeneral({
                 </div>
               )
             })()}
+
+            {/* 2026-12-11 — manga, vivos, cuello, puños, logotipos, números,
+                observaciones y hoja de operaciones en "Detalles de la prenda";
+                se abre solo si la prenda ya trae algo de eso. */}
+            <details
+              className="form-optional prenda-detalles"
+              open={detallesAbierto(item)}
+              onToggle={(e) => marcarDetalles(item, e.currentTarget.open)}
+            >
+              <summary>
+                Detalles de la prenda{' '}
+                <span className="form-optional__que">
+                  · {showCuelloManga ? 'manga, vivos, cuello, puños' : 'vivos, puños'}, logotipos, números
+                  {capturadosDetalles(item) > 0 && !detallesAbierto(item) ? ` (${capturadosDetalles(item)} capturado${capturadosDetalles(item) === 1 ? '' : 's'})` : ''}
+                </span>
+              </summary>
+              <div className="form-optional__body">
+                <div className="item-fields">
+                  {showCuelloManga && (
+                  <label>
+                    Manga
+                    <input
+                      type="text"
+                      className="input"
+                      value={item.manga || ''}
+                      onChange={(e) => updateItem(itemIndex, { manga: e.target.value })}
+                    />
+                  </label>
+                  )}
+                  <label>
+                    Vivos
+                    <input
+                      type="text"
+                      className="input"
+                      value={item.vivos || ''}
+                      onChange={(e) => updateItem(itemIndex, { vivos: e.target.value })}
+                    />
+                  </label>
+                  {showCuelloManga && (
+                  <label>
+                    Cuello
+                    <input
+                      type="text"
+                      className="input"
+                      value={item.cuello || ''}
+                      onChange={(e) => updateItem(itemIndex, { cuello: e.target.value })}
+                    />
+                  </label>
+                  )}
+                  <label>
+                    Puños
+                    <input
+                      type="text"
+                      className="input"
+                      value={item.punos || ''}
+                      onChange={(e) => updateItem(itemIndex, { punos: e.target.value })}
+                    />
+                  </label>
+                  <label>
+                    Logotipos
+                    <input
+                      type="text"
+                      className="input"
+                      value={item.logotipos || ''}
+                      onChange={(e) => updateItem(itemIndex, { logotipos: e.target.value })}
+                    />
+                  </label>
+                  <label>
+                    Números
+                    <input
+                      type="text"
+                      className="input"
+                      value={item.numeros || ''}
+                      onChange={(e) => updateItem(itemIndex, { numeros: e.target.value })}
+                    />
+                  </label>
+                  {/* V133 — viene del catálogo de productos (se puede editar o
+                      borrar aquí sin tocar el catálogo). Solo se muestra si la
+                      prenda la trae, para no agregar un campo vacío a todas. */}
+                  {!!item.producto_id && (
+                    <label>
+                      Observaciones
+                      <input
+                        type="text"
+                        className="input"
+                        value={item.observaciones || ''}
+                        onChange={(e) => updateItem(itemIndex, { observaciones: e.target.value })}
+                      />
+                    </label>
+                  )}
+                  {prendasOps && prendasOps.length > 0 && (() => {
+                    const valor = prendaOperacionesDe(item, clienteNombre, prendasOps)
+                    const sugerida = typeof item.prenda_operaciones !== 'string' && valor
+                    const catalogo = prendasOps.filter((o) => !esHoja(o.valor))
+                    const hojas = prendasOps.filter((o) => esHoja(o.valor))
+                    return (
+                      <label>
+                        Operaciones (hoja para fábrica)
+                        <select
+                          className="input"
+                          value={valor}
+                          onChange={(e) => updateItem(itemIndex, { prenda_operaciones: e.target.value })}
+                        >
+                          <option value="">Sin hoja de operaciones</option>
+                          {hojas.length > 0 && (
+                            <optgroup label="Hojas guardadas">
+                              {hojas.map((o) => (
+                                <option key={o.valor} value={o.valor}>
+                                  {o.etiqueta}
+                                </option>
+                              ))}
+                            </optgroup>
+                          )}
+                          <optgroup label="Prenda completa del catálogo">
+                            {catalogo.map((o) => (
+                              <option key={o.valor} value={o.valor}>
+                                {o.etiqueta}
+                              </option>
+                            ))}
+                          </optgroup>
+                          {valor && !prendasOps.some((o) => o.valor === valor) && (
+                            <option value={valor}>{esHoja(valor) ? 'Hoja guardada' : valor} (ya no existe)</option>
+                          )}
+                        </select>
+                        {sugerida && <span className="template-hint">Sugerida por la prenda y el cliente. Sale en el PDF interno.</span>}
+                      </label>
+                    )
+                  })()}
+                </div>
+              </div>
+            </details>
 
             <div className="item-block__total">
               Piezas en esta prenda: <b>{itemTotal}</b>

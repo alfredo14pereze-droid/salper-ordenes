@@ -24,16 +24,16 @@ Todos los que trabajan con órdenes, pero cada quien ve y cambia solo lo de su �
 
 ### Cómo leer la orden
 
-1. Arriba ves **Orden #** con su número, el cliente y, si tiene, sus folios externos, equipo o número de corte.
-2. A la derecha sale el tipo de orden y, si aplica, **Cancelada** o **Eliminada**.
-3. Abajo está la barra de estados: el punto marcado es donde va la orden.
-4. Más abajo están las tarjetas: **Detalles**, **Notas internas**, **Fotos de especificación**, **Etapas de producción**, **Documentos**, **Precios y facturación**, **Pagos**, **Prendas** e **Historial de estados**. Solo ves las que te tocan.
+1. Arriba ves **Orden #** con su número, el cliente, el tipo de orden, la fecha de entrega y, si aplica, **Cancelada** o **Eliminada**. A la derecha está el botón **PDF**.
+2. Abajo está la barra de estados: el punto marcado es donde va la orden.
+3. A la vista quedan **Estado de la orden** (si te toca moverlo), **Prendas** y **Fotos de especificación**.
+4. Lo demás está en secciones que se abren tocando su título: **Detalles** (folios externos, equipo, número de corte, contacto, descripción y fechas), **Dinero y documentos** (Pagos, Pedido, Precios y facturación, Cobro de la entrega y Documentos), **Producción** (Etapas, Bordado, Diseños, Cantidad surtida), **Notas internas** (dice **Pendiente** si hay una nota sin resolver), **Historial** y **Zona de administrador**. Solo ves las que te tocan, y la app recuerda cuáles dejaste abiertas.
 
 ### Cómo corregir los datos o las prendas
 
 Solo **Ventas tienda**, **Admin tienda** y **Administración general**.
 
-1. En **Detalles** dale **Editar**.
+1. Abre **Detalles** y dale **Editar**.
 2. Corrige lo que necesites: **Cliente**, **Teléfono del cliente**, **Correo del cliente**, **Fecha de entrega solicitada**, **Equipo**, **Número de corte**, **Folios externos (control anterior)** o **Descripción / especificaciones**.
 3. Dale **Guardar cambios**.
 4. Para las prendas, en **Prendas** dale **Editar**, corrige y dale **Guardar cambios de prendas**.
@@ -55,7 +55,7 @@ Solo **Ventas tienda**, **Admin tienda** y **Administración general**.
 
 ### Cómo avanzar las etapas de producción (fábrica)
 
-1. En **Etapas de producción** ves cada etapa con su estado.
+1. Abre **Producción**. En **Etapas de producción** ves cada etapa con su estado.
 2. Dale **Iniciar** cuando empiece una etapa y **Marcar completado** cuando termine.
 3. Cada etapa avanza por su cuenta: pueden ir varias en proceso al mismo tiempo.
 4. Si te equivocaste, usa **Regresar a "en proceso"** o **Regresar a "pendiente"**.
@@ -72,7 +72,7 @@ Solo **Ventas tienda**, **Admin tienda** y **Administración general**.
 
 ### Cómo capturar precios y facturación
 
-1. En **Precios y facturación** revisa el precio de cada prenda.
+1. Abre **Dinero y documentos**. En **Precios y facturación** revisa el precio de cada prenda.
 2. Contesta **¿Requiere factura?**. Si sí, elige la **Razón social para la factura** o dale **+ Nueva** para dar de alta una (razón social, RFC, régimen, código postal y uso de CFDI).
 3. Dale **Guardar precios y facturación**.
 4. Revisa el **Subtotal**, el **IVA 16%**, el **Total** y el **Saldo pendiente**.
@@ -89,12 +89,12 @@ Solo **Ventas tienda**, **Admin tienda** y **Administración general**.
 
 ### Cómo meter la orden en un pedido o sacarla
 
-1. En la tarjeta **Pedido**, si la orden está suelta dale **Agregar a un pedido** y elige el pedido, o **Nuevo pedido con esta orden**.
+1. Abre **Dinero y documentos**. En **Pedido**, si la orden está suelta dale **Agregar a un pedido** y elige el pedido, o **Nuevo pedido con esta orden**.
 2. Para sacarla, dale **Quitar del pedido**. Queda como orden suelta.
 
 ### Cómo dejar una nota interna
 
-1. En **Notas internas** dale **+ Agregar nota**.
+1. Abre **Notas internas** y dale **+ Agregar nota**.
 2. Escribe el aviso (ej. "Cliente pidió que se apure") y dale **Guardar nota**.
 3. Cuando ya se atendió, dale **✓ Resolver**. Si hace falta, **Reabrir**.
 
@@ -102,10 +102,11 @@ Solo **Ventas tienda**, **Admin tienda** y **Administración general**.
 
 ### Cómo sacar los PDF y la remisión
 
-1. **Descargar PDF**: la hoja interna con todo, para fábrica.
-2. **PDF para cliente**: la versión para mandarle al cliente.
-3. **Descargar remisión**: solo aparece cuando la orden ya está **Entregada**.
-4. Primero se abre la vista previa; desde ahí lo descargas.
+1. Dale clic en **PDF** (arriba a la derecha) y elige:
+   - **PDF interno**: la hoja interna con todo, para fábrica.
+   - **PDF para cliente**: la versión para mandarle al cliente.
+   - **Remisión**: solo aparece cuando la orden ya está **Entregada**.
+2. Primero se abre la vista previa; desde ahí lo descargas.
 
 ### Cómo confirmar la entrega al cliente (y cobrar)
 
@@ -180,7 +181,7 @@ Otros avisos:
 - **No me deja Cobrar y entregar** → Los pagos deben sumar exacto el **Resto por cobrar**. Si el cliente dejó menos, regístralo como abono y entrégala a crédito.
 - **No veo Registrar abono** → Solo sale en órdenes entregadas a crédito, para Ventas, Contabilidad, Admin tienda y Administración general.
 - **No me deja editar** → Solo Ventas tienda, Admin tienda y Administración general editan datos y prendas. Una orden **Eliminada** ya no admite cambios de nadie.
-- **No veo la tarjeta de Pagos** → Los pagos solo los ven los roles de finanzas. En las órdenes de Frisa no hay pagos.
+- **No veo la tarjeta de Pagos** → Está dentro de **Dinero y documentos** (tócalo para abrirlo). Los pagos solo los ven los roles de finanzas. En las órdenes de Frisa no hay pagos.
 - **Marqué una etapa por error** → Usa **Regresar a "en proceso"** o **Regresar a "pendiente"** en **Etapas de producción**.
 
 ## Se conecta con

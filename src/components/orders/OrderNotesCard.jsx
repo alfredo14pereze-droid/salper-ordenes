@@ -13,7 +13,8 @@ import { canManageOrderNotes, canResolverNotas } from '../../utils/permissions'
 // todo el sistema); solo puede escribir quien pase canManageOrderNotes
 // (cualquier rol menos 'lectura' — es una bitácora de comunicación, no
 // un dato de la orden que necesite el candado de canEditOrder).
-export default function OrderNotesCard({ order, onUpdated }) {
+// sinTitulo (2026-12-11): dentro de la sección desplegable «Notas internas».
+export default function OrderNotesCard({ order, onUpdated, sinTitulo = false }) {
   const { role } = useAuth()
   const editable = canManageOrderNotes(role) && !order.eliminada_en
   const puedeResolver = canResolverNotas(role) && !order.eliminada_en
@@ -88,9 +89,11 @@ export default function OrderNotesCard({ order, onUpdated }) {
   return (
     <>
       <div className="section-header">
-        <h3 className="section-title section-title--small" style={{ marginBottom: 0 }}>
-          Notas internas
-        </h3>
+        {sinTitulo ? <span /> : (
+          <h3 className="section-title section-title--small" style={{ marginBottom: 0 }}>
+            Notas internas
+          </h3>
+        )}
         {editable && (
           <button type="button" className="btn btn--ghost" onClick={startEditing}>
             {order.notas_internas ? 'Editar' : '+ Agregar nota'}

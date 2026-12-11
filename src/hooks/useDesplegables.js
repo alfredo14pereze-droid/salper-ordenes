@@ -16,10 +16,11 @@ export const idSeccion = (pantalla, id) => `desplegable-${pantalla}-${id}`
 // Estado de las SeccionDesplegable de una pantalla, recordado en localStorage.
 //   secciones: [{ id, titulo }] en orden. La primera abre sola si nadie la ha
 //   tocado; las demás arrancan cerradas.
-export function useDesplegables(pantalla, secciones) {
+//   opciones.abrirPrimera = false: todas arrancan cerradas (detalle de orden).
+export function useDesplegables(pantalla, secciones, { abrirPrimera = true } = {}) {
   const [guardadas, setGuardadas] = useState(() => leer(pantalla))
   const [destino, setDestino] = useState(null)
-  const primera = secciones[0]?.id
+  const primera = abrirPrimera ? secciones[0]?.id : null
 
   const abierta = (id) => guardadas[id] ?? id === primera
 

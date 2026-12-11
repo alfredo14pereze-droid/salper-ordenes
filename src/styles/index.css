@@ -6451,3 +6451,32 @@ td .kpi-semaforo__punto { margin-left: 6px; }
 }
 .mis-kpis--angosto { max-width: 480px; margin: 0 auto 18px; width: 100%; }
 .mis-kpis--angosto .mis-kpis__grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+
+/* ---------- Pantallas de orden más limpias (2026-12-11) ---------- */
+/* Nueva orden: venta de mostrador + pedido en un recuadro compacto. */
+.alta-compacto { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; padding: 10px 14px; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); }
+.alta-compacto > .agrupacion { min-width: 0; }
+.alta-compacto__pedido { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.alta-compacto__pedido .field-label { margin: 0; }
+.mostrador-toggle--compacto, .order-form label.mostrador-toggle--compacto { border: 0; padding: 0; background: none; gap: 10px; }
+.mostrador-toggle--compacto .mostrador-toggle__texto b { font-size: 15px; }
+/* Nueva orden: tipo, cliente y fecha juntos. */
+.alta-grupo { border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: 12px 14px 14px; margin: 0; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.alta-grupo > legend { font-weight: 700; font-size: 14px; padding: 0 6px; }
+.form-optional__que { font-weight: 400; font-size: 13px; color: var(--color-text-muted); }
+/* Cada prenda: manga, vivos, cuello… en "Detalles de la prenda". */
+.prenda-detalles { margin-top: 12px; }
+.prenda-detalles > summary .form-optional__que { display: inline; }
+/* Detalle de orden: una columna, encabezado limpio y menú PDF. */
+.orden-limpia { display: flex; flex-direction: column; gap: 16px; }
+.orden-limpia > .desplegable { margin-bottom: 0; }
+.orden-limpia__sub { display: flex; flex-direction: column; gap: 12px; }
+.orden-limpia__sub > .card { box-shadow: none; }
+.orden-encabezado__chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 0; align-items: center; }
+.menu-pdf { position: relative; }
+.menu-pdf__lista { position: absolute; right: 0; top: calc(100% + 4px); z-index: 20; min-width: 210px; display: flex; flex-direction: column; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12); overflow: hidden; }
+.menu-pdf__lista button { text-align: left; padding: 12px 14px; border: 0; background: none; font: inherit; color: var(--color-text); cursor: pointer; min-height: 44px; }
+.menu-pdf__lista button:hover:not(:disabled), .menu-pdf__lista button:focus-visible { background: var(--color-bg); }
+.menu-pdf__lista button:disabled { color: var(--color-text-muted); cursor: default; }
+/* La sección ya se llama "Zona de administrador": sin el título repetido. */
+.orden-limpia__admin > div > h3:first-child { display: none; }

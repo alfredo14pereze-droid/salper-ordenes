@@ -55,6 +55,21 @@ import { esRolDeEstacion } from '../config/vistasPorRol'
 import EstacionOrderPage from './EstacionOrderPage'
 import OrderCorteResumen from '../components/orders/OrderCorteResumen'
 import AyudaModulo from '../components/common/AyudaModulo'
+import SeccionDesplegable from '../components/common/SeccionDesplegable'
+import { useDesplegables } from '../hooks/useDesplegables'
+import MenuPdf from '../components/orders/MenuPdf'
+import { formatDate } from '../utils/dates'
+
+// 2026-12-11 — secciones plegables del detalle (las que no aplican al rol o a
+// la orden no se pintan).
+const SECCIONES_ORDEN = [
+  { id: 'detalles', titulo: 'Detalles' },
+  { id: 'dinero', titulo: 'Dinero y documentos' },
+  { id: 'produccion', titulo: 'Producción' },
+  { id: 'notas', titulo: 'Notas internas' },
+  { id: 'historial', titulo: 'Historial' },
+  { id: 'admin', titulo: 'Zona de administrador' },
+]
 
 // V96 — mismo criterio que DashboardPage.jsx: los roles de etapa ven una
 // vista de estación mucho más chica, en la misma ruta /orden/:id. El
@@ -81,6 +96,7 @@ function OrderDetailContent() {
   // sistema. Lazy init: solo se lee una vez al montar, así que cerrarlo
   // (setPreview(null)) no lo vuelve a abrir aunque location.state persista.
   const [preview, setPreview] = useState(() => location.state?.pdfPreview || null) // { blob, fileName } | null
+  const secciones = useDesplegables('orden', SECCIONES_ORDEN, { abrirPrimera: false })
 
   if (loading) return <Loading label="Cargando orden…" />
   if (error) return <ErrorState error={error} onRetry={refresh} />
@@ -123,64 +139,67 @@ function OrderDetailContent() {
     }
   }
 
+  // 2026-12-11 — pantalla más limpia: a la vista el avance, la acción del
+  // momento, Prendas y Fotos; lo demás en secciones que se abren tocándolas
+  // (todas arrancan cerradas y se recuerda cuáles dejaste abiertas).
+  const opcionesPdf = [
+    { key: 'interno', label: 'PDF interno', onClick: () => handlePreviewPdf('interno') },
+    { key: 'cliente', label: 'PDF para cliente', onClick: () => handlePreviewPdf('cliente') },
+    ...(order.status === 'completado' && canViewRemision(role)
+      ? [{ key: 'remision', label: 'Remisión', onClick: handlePreviewRemision }]
+      : []),
+  ]
+  const esFrisa = order.order_type_key === 'frisa'
+  const verFinanzas = !!user && canViewFinanzas(role)
+  const llevaBordado = order.items?.some((it) => it.lleva_bordado)
+  const verSurtido = order.items?.length > 0 && canViewSurtido(role)
+  const verEtapas = !!user && !order.eliminada_en && canViewEtapas(role)
+  const verCorte = !!user && canGestionarInventarioTela(role)
+  // Diseños y "Diseño autorizado" solo pintan algo en sublimación (o si
+  // admin de fábrica sube diseños: ese rol ya ve Etapas).
+  const verDisenos = !!user && order.order_type_key === 'sublimacion'
+  const hayProduccion = verEtapas || verCorte || llevaBordado || verSurtido || verDisenos
+  const verAdmin = (canCancelOrder(role) || canDeleteOrder(role)) && !order.eliminada_en
+  const notaPendiente = !!order.notas_internas && !order.nota_resuelta_en
+  const errorAlCrear = [
+    location.state?.photoUploadError && `hubo un problema subiendo las fotos: ${location.state.photoUploadError}. Puedes intentarlo de nuevo en "Fotos".`,
+    location.state?.documentError && `hubo un problema subiendo un documento: ${location.state.documentError}. Reintenta en "Dinero y documentos".`,
+    location.state?.anticipoError && `hubo un problema guardando el anticipo: ${location.state.anticipoError}. Regístralo de nuevo en "Dinero y documentos".`,
+    location.state?.pedidoError && location.state.pedidoError,
+    location.state?.folioExternoError && `no se guardó el folio externo: ${location.state.folioExternoError}. Captúralo en "Detalles".`,
+    location.state?.equipoError && `no se guardó el equipo: ${location.state.equipoError}. Captúralo en "Detalles" → Editar.`,
+  ].filter(Boolean)
+
   return (
     <div className="page page--narrow">
-      <Link to="/" className="back-link">
-        ← Volver al dashboard
-      </Link>
-
-      <div className="order-detail__header">
-        <div>
-          <h2 className="order-detail__number">
-            Orden #{order.order_number} <AyudaModulo id="detalle-orden" />
-            {order.folios_externos?.length > 0 && (
-              <span style={{ fontSize: '0.55em', color: 'var(--color-muted, #6b6558)', marginLeft: 10 }}>
-                (folio{order.folios_externos.length === 1 ? '' : 's'} externo{order.folios_externos.length === 1 ? '' : 's'}:{' '}
-                {order.folios_externos.join(', ')})
-              </span>
-            )}
-          </h2>
-          <p className="order-detail__client">{order.client_name}</p>
-          {order.equipo && <p className="order-detail__client">Equipo: {order.equipo}</p>}
-          {order.numero_corte && <p className="order-detail__client">Corte: {order.numero_corte}</p>}
-          {order.frisa_producto?.codigo && <p className="order-detail__client">Producto: {order.frisa_producto.codigo}</p>}
-          {/* V218 — folio de nuestro control interno (solo Frisa). */}
-          {order.order_type_key === 'frisa' && order.folio_externo && <p className="order-detail__client">Folio externo: <strong>{order.folio_externo}</strong></p>}
-        </div>
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-          {order.eliminada_en && <span className="badge badge--danger">Eliminada</span>}
-          {order.cancelled_at && <span className="badge badge--danger">Cancelada</span>}
-          <TypeBadge type={typesByKey[order.order_type_key]} />
-          <button
-            type="button"
-            className="btn btn--ghost"
-            onClick={() => handlePreviewPdf('interno')}
-            disabled={!!generatingPdf}
-          >
-            {generatingPdf === 'interno' ? 'Generando…' : 'Descargar PDF'}
-          </button>
-          <button
-            type="button"
-            className="btn btn--ghost"
-            onClick={() => handlePreviewPdf('cliente')}
-            disabled={!!generatingPdf}
-          >
-            {generatingPdf === 'cliente' ? 'Generando…' : 'PDF para cliente'}
-          </button>
-          {order.status === 'completado' && canViewRemision(role) && (
-            <button type="button" className="btn btn--secondary" onClick={handlePreviewRemision} disabled={!!generatingPdf}>
-              {generatingPdf === 'remision' ? 'Generando…' : 'Descargar remisión'}
-            </button>
-          )}
+      <div>
+        <Link to="/" className="back-link">
+          ← Volver al dashboard
+        </Link>
+        <div className="order-detail__header">
+          <div>
+            <h2 className="order-detail__number">
+              Orden #{order.order_number} <AyudaModulo id="detalle-orden" />
+            </h2>
+            <p className="order-detail__client">{order.client_name}</p>
+            <p className="orden-encabezado__chips">
+              {order.eliminada_en && <span className="badge badge--danger">Eliminada</span>}
+              {order.cancelled_at && <span className="badge badge--danger">Cancelada</span>}
+              <TypeBadge type={typesByKey[order.order_type_key]} />
+              {order.requested_delivery_date && (
+                <span className="badge badge--outline">Entrega: {formatDate(order.requested_delivery_date)}</span>
+              )}
+            </p>
+          </div>
+          <MenuPdf opciones={opcionesPdf} generando={generatingPdf} />
         </div>
       </div>
       {pdfError && <p className="form-error">No se pudo generar el PDF: {pdfError.message}</p>}
-      {location.state?.folioExternoError && (
-        <p className="form-error">La orden se creó, pero no se guardó el folio externo: {location.state.folioExternoError}. Captúralo abajo en "Folio externo".</p>
-      )}
-      {location.state?.equipoError && (
-        <p className="form-error">La orden se creó, pero no se guardó el equipo: {location.state.equipoError}. Captúralo en "Editar".</p>
-      )}
+      {errorAlCrear.map((texto) => (
+        <p key={texto} className="form-error">
+          {texto.startsWith('La orden') ? texto : `La orden se creó, pero ${texto}`}
+        </p>
+      ))}
       {order.eliminada_en && (
         <p className="form-error">Esta orden fue eliminada — ya no admite cambios de ningún rol.</p>
       )}
@@ -188,57 +207,17 @@ function OrderDetailContent() {
 
       <AvisoTallasDanadas order={order} />
       <OrderReconfirmBanner order={order} cambios={cambios} tiposPorClave={typesByKey} onUpdated={refresh} />
-      {/* V178 — qué cambió, quién y cuándo (cerrado por default). */}
-      {user && <OrderCambiosHistorial cambios={cambios} tiposPorClave={typesByKey} />}
 
       <StatusStepper status={order.status} />
 
-      {/* Lista para entregar: botón grande arriba para confirmar la entrega. */}
-      <EntregaRapida order={order} onEntregada={refresh} />
+      <div className="orden-limpia">
+        {/* Lista para entregar: botón grande arriba para confirmar la entrega. */}
+        <EntregaRapida order={order} onEntregada={refresh} />
 
-      <div className="order-detail__grid">
-        <section className="card">
-          <OrderDetailsCard order={order} orderTypes={orderTypes} onUpdated={refresh} />
-        </section>
-
-        {/* V218 — folio externo de la orden de taller de Frisa (agregar / editar). */}
-        {order.order_type_key === 'frisa' && (
-          <section className="card">
-            <FolioExternoFrisaCard order={order} onUpdated={refresh} />
-          </section>
-        )}
-
-        {/* V51 — bitácora interna, nunca sale en el PDF de cliente ni en
-            el interno. Visible para cualquiera con sesión (hasta
-            'lectura'), no para invitados. */}
-        {user && (
-          <section className="card">
-            <OrderNotesCard order={order} onUpdated={refresh} />
-          </section>
-        )}
-
-        {/* V48 — la foto de referencia se movió hasta arriba (antes vivía
-            hasta abajo, después de Historial) para que no se pierda entre
-            todas las demás tarjetas — pedido explícito del usuario. */}
-        <section className="card">
-          {location.state?.photoUploadError && (
-            <p className="form-error">
-              La orden se creó, pero hubo un problema subiendo las fotos: {location.state.photoUploadError}.
-              Puedes intentarlo de nuevo aquí abajo.
-            </p>
-          )}
-          <PhotoGallery order={order} onUpdated={refresh} />
-        </section>
-
-        {/* V49 — antes esta tarjeta se montaba para cualquier usuario con
-            sesión, aunque StatusChanger/EstimatedDaysCard no tuvieran nada
-            que mostrar para su rol (ambos regresan null solos) — se veía
-            como un recuadro vacío feo. Ahora solo se monta si el rol
-            actual puede hacer algo aquí. */}
         {/* V160 — registro de una entrega forzada (falta de precio/factura). */}
         {user && (canViewFinanzas(role) || canDeliverOrder(role)) && <EntregaForzadaAviso order={order} />}
 
-        {/* Solo si el rol tiene algo que hacer aquí (evita la tarjeta vacía). */}
+        {/* V49 — solo si el rol tiene algo que hacer aquí (evita la tarjeta vacía). */}
         {user && !order.eliminada_en && (tieneAccionesDeEstado(role, order) || canSetEstimatedDays(role, order)) && (
           <section className="card">
             <StatusChanger order={order} onUpdated={refresh} />
@@ -246,118 +225,102 @@ function OrderDetailContent() {
           </section>
         )}
 
-        {/* V49 — "Etapas de producción" es la herramienta real de fábrica
-            para avanzar su etapa; para tienda (ventas/contabilidad/
-            admin_tienda/tienda) y lectura es puro duplicado de solo
-            lectura de lo que ya muestra el stepper de arriba — pedido
-            explícito del usuario de quitarlo de esa vista por ser ruido. */}
-        {/* V211 — orden de ATR: ¿ya se sumó al inventario? */}
+        {/* V211 — orden de ATR: ¿ya se sumó al inventario? (con "Subir a bodega"). */}
         {user && <AtrEtiquetaOrden order={order} />}
-
-        {user && !order.eliminada_en && canViewEtapas(role) && (
-          <section className="card">
-            <OrderEtapasCard orderId={order.id} onUpdated={refresh} />
-          </section>
-        )}
-
-        {user && (
-          <section className="card">
-            {location.state?.documentError && (
-              <p className="form-error">
-                La orden se creó, pero hubo un problema subiendo un documento: {location.state.documentError}. Puedes
-                intentarlo de nuevo aquí abajo.
-              </p>
-            )}
-            <OrderDocumentsCard order={order} onUpdated={refresh} />
-          </section>
-        )}
-
-        {/* V227 — cómo se cobró la entrega, saldo de crédito y "Registrar abono". */}
-        {user && canViewFinanzas(role) && order.status === 'completado' && order.order_type_key !== 'frisa' && (
-          <section className="card">
-            <OrderCobroCard order={order} onUpdated={refresh} />
-          </section>
-        )}
-
-        {/* V176 — a qué pedido pertenece la orden (o agregarla a uno). */}
-        {user && canViewFinanzas(role) && order.order_type_key !== 'frisa' && (
-          <section className="card">
-            {location.state?.pedidoError && <p className="form-error">{location.state.pedidoError}</p>}
-            <PedidoDeOrdenCard order={order} onUpdated={refresh} />
-          </section>
-        )}
-
-        {user && canViewFinanzas(role) && (
-          <section className="card">
-            <OrderFacturacionCard order={order} onUpdated={refresh} />
-          </section>
-        )}
-
-        {/* V155 — las órdenes de Frisa no llevan precio ni anticipos. */}
-        {user && canViewFinanzas(role) && order.order_type_key !== 'frisa' && (
-          <section className="card">
-            {location.state?.anticipoError && (
-              <p className="form-error">
-                La orden se creó, pero hubo un problema guardando el anticipo: {location.state.anticipoError}. Puedes
-                registrarlo de nuevo aquí abajo.
-              </p>
-            )}
-            <OrderPaymentsCard order={order} onUpdated={refresh} />
-          </section>
-        )}
 
         <section className="card card--placeholders">
           <OrderItemsCard order={order} onUpdated={refresh} />
         </section>
 
-        {/* V102 — Parte 4: estimado vs. real de corte, exclusivo
-            admin_fabrica/admin_general (mismo candado que Inventario de
-            tela) — el componente mismo no se muestra si la orden todavía
-            no se ha cortado. */}
-        {user && canGestionarInventarioTela(role) && (
-          <section className="card">
-            <OrderCorteResumen order={order} onUpdated={refresh} />
-          </section>
-        )}
-
-        {order.items?.some((it) => it.lleva_bordado) && (
-          <section className="card">
-            <OrderBordadosCard order={order} onUpdated={refresh} />
-          </section>
-        )}
-
-        {/* V120 — diseños (propuestas y final). Los sube sublimado desde su
-            vista de estación; aquí los ve cualquier sesión y los pueden
-            subir admin_fabrica/admin_general. La tarjeta no se pinta si no
-            hay diseños ni permiso para subirlos. */}
-        {user && <OrderDisenosCard order={order} className="card" />}
-        {/* V165 — "Diseño autorizado" (solo sublimación). */}
-        {user && <DisenoAutorizadoCard order={order} onCambio={refresh} />}
-
-        {/* V48 — "Cantidad surtida" es demasiado ruido visual para quien
-            solo consulta la orden (comparación pedido/surtido por cada
-            talla de cada prenda) y además no es información que le sirva a
-            nadie fuera de terminado — pedido explícito del usuario: que
-            solo terminado (y admin_fabrica/admin_general) puedan siquiera
-            VERLA, no solo editarla. V88 — canViewSurtido abre la tarjeta
-            también a admin_fabrica_lectura; adentro, OrderSurtidoCard sigue
-            usando canManageSurtido (que no lo incluye) para decidir si las
-            celdas son editables o de solo lectura. */}
-        {order.items?.length > 0 && canViewSurtido(role) && (
-          <section className="card">
-            <OrderSurtidoCard order={order} onUpdated={refresh} />
-          </section>
-        )}
-
         <section className="card">
-          <h3 className="section-title section-title--small">Historial de estados</h3>
-          <StatusHistoryList history={history} />
+          <PhotoGallery order={order} onUpdated={refresh} />
         </section>
 
-        {(canCancelOrder(role) || canDeleteOrder(role)) && !order.eliminada_en && (
-          <section className="card card--placeholders">
-            <CancelOrderCard order={order} onUpdated={refresh} />
-          </section>
+        <SeccionDesplegable control={secciones} id="detalles" titulo="Detalles">
+          {() => (
+            <div className="orden-limpia__sub">
+              <OrderDetailsCard order={order} orderTypes={orderTypes} onUpdated={refresh} sinTitulo />
+              {/* V218 — folio externo de la orden de taller de Frisa. */}
+              {esFrisa && <FolioExternoFrisaCard order={order} onUpdated={refresh} />}
+            </div>
+          )}
+        </SeccionDesplegable>
+
+        {user && (
+          <SeccionDesplegable control={secciones} id="dinero" titulo={verFinanzas ? 'Dinero y documentos' : 'Documentos'}>
+            {() => (
+              <div className="orden-limpia__sub">
+                {/* V227 — cómo se cobró la entrega, saldo de crédito y "Registrar abono". */}
+                {verFinanzas && order.status === 'completado' && !esFrisa && (
+                  <section className="card"><OrderCobroCard order={order} onUpdated={refresh} /></section>
+                )}
+                {/* V155 — las órdenes de Frisa no llevan precio ni anticipos. */}
+                {verFinanzas && !esFrisa && (
+                  <section className="card"><OrderPaymentsCard order={order} onUpdated={refresh} /></section>
+                )}
+                {/* V176 — a qué pedido pertenece la orden (o agregarla a uno). */}
+                {verFinanzas && !esFrisa && (
+                  <section className="card"><PedidoDeOrdenCard order={order} onUpdated={refresh} /></section>
+                )}
+                {verFinanzas && (
+                  <section className="card"><OrderFacturacionCard order={order} onUpdated={refresh} /></section>
+                )}
+                <section className="card"><OrderDocumentsCard order={order} onUpdated={refresh} /></section>
+              </div>
+            )}
+          </SeccionDesplegable>
+        )}
+
+        {hayProduccion && (
+          <SeccionDesplegable control={secciones} id="produccion" titulo="Producción">
+            {() => (
+              <div className="orden-limpia__sub">
+                {/* V49 — "Etapas de producción" es la herramienta de fábrica; tienda no la ve. */}
+                {verEtapas && <section className="card"><OrderEtapasCard orderId={order.id} onUpdated={refresh} /></section>}
+                {/* V102 — estimado vs. real de corte (no pinta nada si no se ha cortado). */}
+                {verCorte && <section className="card"><OrderCorteResumen order={order} onUpdated={refresh} /></section>}
+                {llevaBordado && <section className="card"><OrderBordadosCard order={order} onUpdated={refresh} /></section>}
+                {/* V120 / V165 — diseños y "Diseño autorizado" (no se pintan si no hay nada). */}
+                {user && <OrderDisenosCard order={order} className="card" />}
+                {user && <DisenoAutorizadoCard order={order} onCambio={refresh} />}
+                {/* V48/V88 — cantidad surtida: solo terminado y administradores de fábrica. */}
+                {verSurtido && <section className="card"><OrderSurtidoCard order={order} onUpdated={refresh} /></section>}
+              </div>
+            )}
+          </SeccionDesplegable>
+        )}
+
+        {/* V51 — bitácora interna (nunca sale en los PDF); solo con sesión. */}
+        {user && (
+          <SeccionDesplegable
+            control={secciones}
+            id="notas"
+            titulo="Notas internas"
+            contador={notaPendiente ? 'Pendiente' : order.notas_internas ? 'Resuelta' : null}
+          >
+            {() => <OrderNotesCard order={order} onUpdated={refresh} sinTitulo />}
+          </SeccionDesplegable>
+        )}
+
+        <SeccionDesplegable control={secciones} id="historial" titulo="Historial">
+          {() => (
+            <>
+              <h3 className="section-title section-title--small">Estados</h3>
+              <StatusHistoryList history={history} />
+              {/* V178 — qué cambió, quién y cuándo. */}
+              {user && cambios.length > 0 && (
+                <div style={{ marginTop: 12 }}>
+                  <OrderCambiosHistorial cambios={cambios} tiposPorClave={typesByKey} />
+                </div>
+              )}
+            </>
+          )}
+        </SeccionDesplegable>
+
+        {verAdmin && (
+          <SeccionDesplegable control={secciones} id="admin" titulo="Zona de administrador">
+            {() => <div className="orden-limpia__admin"><CancelOrderCard order={order} onUpdated={refresh} /></div>}
+          </SeccionDesplegable>
         )}
       </div>
     </div>
