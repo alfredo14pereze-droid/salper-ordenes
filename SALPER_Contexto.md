@@ -9114,3 +9114,55 @@ rutas (el arreglo V44 solo cubría `TOKEN_REFRESHED`).
   sigue mandando al login.
 - Fuera de alcance: si el celular cierra la app en segundo plano (pasa en iPhone con poca memoria), la página arranca de cero;
   eso solo se cubre con borradores por pantalla (hoy solo Nueva orden guarda borrador).
+
+## V228 — KPIs Fase 1: catálogo, Mis KPIs y Tablero (2026-12-10, rama `kpis`, SQL V228 + asignaciones APLICADOS; app SIN publicar)
+
+Indicadores calculados solos con lo que ya se captura. Las **fórmulas viven en el código** (no hay tabla de catálogo); la base
+solo guarda **quién ve qué KPI** y su meta (`kpi_asignaciones`).
+
+- **SQL (aditivo, aplicado el 2026-12-10):** `schema_v228_kpi_asignaciones.sql`
+  - Tabla `kpi_asignaciones` (id, usuario_id → profiles on delete set null, etiqueta_persona, kpi_codigo, parametros jsonb,
+    periodo semanal|mensual|actual, modo observacion|meta, meta, umbral_amarillo, umbral_rojo, activo, orden, creado_en, creado_por).
+    RLS: `admin_general` todo (escritura directa, como pidió el prompt; se aparta del patrón "todo vía RPC"); cada usuario solo
+    SELECT de `usuario_id = auth.uid()`; anon nada.
+  - RPC `kpi_captura_semanas(p_dias, p_hora)` (stable, security definer, sin montos): por semana de producción, registros,
+    registros después del corte y operadoras con registro vs. participantes. Permiso: `prod_puede_capturar()` o
+    `prod_puede_ver_montos()`. Existe porque `captura_produccion` (Juanis) no lee `prod_registros` (V68).
+  - Datos: `datos_2026-12-10_kpi_asignaciones_iniciales.sql` → 86 filas, todas en `observacion` (18 de personas + 2 por
+    cada una de las 34 operadoras activas). Operadoras con `usuario_id` nulo (Adriana Aguirre, Jaqui Romero y Juanis
+    Gonzalez también son usuarias, pero su rol no puede llamar `prod_ranking_semana`).
+- **Código:** `src/kpis/` → `periodos.js` (semana mié–mar, zona America/Monterrey, `periodoDeAsignacion`), `calculos.js`
+  (funciones puras), `catalogo.js` (`CATALOGO`, `kpiPorCodigo`, `formatoValor`), `datos.js` (lecturas memoizadas por
+  contexto + `fetchMisAsignaciones`/`fetchTodasAsignaciones`), `semaforo.js` (`semaforo`, `puntaje`, `resumenColores`),
+  `kpis.test.js`. Componentes en `components/kpis/` (`KpiTarjeta`, `MisKpis`). Pantallas: **Mis KPIs** arriba del inicio
+  (`DashboardPage`, para cualquier rol con asignaciones; no sale con "Ver como") y **Tablero KPIs** `/kpis/tablero`
+  (`canViewKpisTablero` = admin_general).
+- **Catálogo (11):** `ordenes_a_tiempo_pct`, `ordenes_atrasadas_hoy` (actual), `lead_time_promedio_horas`,
+  `etapa_completadas` y `etapa_horas_promedio` (param `etapa`; 'costura' = 'produccion'), `remisiones_exactas_pct`,
+  `valor_generado_semana` y `mejora_vs_4sem_pct` (param `operadora_id`, vía `prod_ranking_semana`),
+  `captura_produccion_a_tiempo`, `frisa_skus_bajo_reorden` (actual), `frisa_surtidos_vencidos_hoy` (actual).
+- **Reglas decididas por Alfredo (Paso 0):** "terminada" = etapa Terminado completada (no la entrega); tiempo por etapa en
+  horas hábiles promedio (no vs. estimado); captura a tiempo = ningún registro después del jueves 11:00 y ≥ 90% de las
+  operadoras activas que participan en premios; Frisa mide surtidos vencidos (entregas completas siempre daba 100%).
+- **Semáforo:** sin datos → gris "Sin datos"; observación o sin meta → gris "En observación"; con meta: verde si cumple,
+  amarillo si pasa `umbral_amarillo`, si no rojo (respeta `direccion` mayor/menor mejor; `umbral_rojo` se guarda pero hoy no
+  cambia el color). **Puntaje** = promedio verde 100 / amarillo 50 / rojo 0 de los KPIs con meta y datos; si no hay, "Sin
+  metas definidas".
+- **Cómo agregar un KPI:** 1) función pura en `calculos.js` que regrese `{ valor, detalle: { texto, filas } }` (valor null =
+  Sin datos) + prueba en `kpis.test.js`; 2) entrada en `CATALOGO` (`codigo`, `nombre`, `descripcion`, `unidad`,
+  `direccion`, `periodo_default`, `grupo`, `parametros`, `calcular`); 3) si necesita datos nuevos, agrégalos a
+  `crearContexto()` en `datos.js` (solo lectura; si el rol no puede leer la tabla, hace falta una RPC de consulta como V228);
+  4) asígnalo con un INSERT en `kpi_asignaciones`; 5) agrégalo a la tabla del manual `kpis`.
+- **Metas por SQL** (no hay pantalla hasta la Fase 2):
+  `update public.kpi_asignaciones set modo='meta', meta=90, umbral_amarillo=80 where etiqueta_persona='Salva' and kpi_codigo='ordenes_a_tiempo_pct';`
+  En "menor es mejor" el amarillo va arriba de la meta. Quitar sin borrar: `activo=false`.
+- **Manual/ayuda:** `ayudaModulos.js` (`kpis-tablero`, `mis-kpis`, manual `kpis`); manual (cargado en la base el 2026-12-10) en
+  `supabase/manuales/administracion/6_kpis.md` → `datos_2026-12-10_manuales_administracion.sql` (solo inserta `kpis`).
+- **Verificado:** 333 pruebas + build; ensayo de V228 en PGlite (RLS por persona, escritura solo admin_general, RPC de
+  captura); ejemplo local con copia de la base (`harness-kpis`, puerto 5217): semana 2–8 dic a tiempo 71.4% (10/14), lead
+  time 76.7 h, Blanca Moreno $3,936.50 / +134.8%, corte 1 completada (cuadra con SQL); celular 375 px sin desbordes.
+- **Pendientes:** pantalla de administración de asignaciones y metas (Fase 2); tendencias; KPIs de ventas/tienda/CRM y
+  manuales; correo/PDF. Datos a revisar: ESC-079, SUB-062 y ESC-080 tienen entrega en enero de 2026 (¿2027?) e inflan
+  "atrasadas hoy". Las etapas sublimado e impresión casi no se marcan con Iniciar (1/53 y 8/53 medibles), así que sus horas
+  promedio salen con muy pocas órdenes. Lo surtido no se captura en todas las órdenes (nov: 18 de 52 sin captura) y esas
+  no entran a remisiones exactas.

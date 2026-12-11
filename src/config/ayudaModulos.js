@@ -437,6 +437,46 @@ export const AYUDA_MODULOS = [
     tips: ['Solo es consulta: aquí no se cambia nada.'],
     roles: [R.admin_general, R.admin_tienda, R.admin_fabrica, R.admin_fabrica_lectura],
   },
+  {
+    id: 'kpis-tablero',
+    manual: 'kpis',
+    titulo: 'Tablero de KPIs',
+    queEs: 'Los indicadores de fábrica y de Frisa, calculados solos con lo que ya se captura en la página.',
+    paraQueSirve: 'Ver de un vistazo cómo vamos: órdenes a tiempo, tiempos por etapa, remisiones, producción y Frisa.',
+    pasos: [
+      'Elige el periodo arriba: semana actual o anterior (miércoles a martes) o mes actual o anterior.',
+      'Cada cuadro trae el número y una línea de dónde sale.',
+      'Toca "¿Cómo se calcula?" para ver la regla y la lista de órdenes que entraron al número.',
+      'Arriba ves el cumplimiento general y cuántos KPIs van en verde, amarillo, rojo o en observación.',
+      'Abajo, los KPIs de cada persona y la lista de operadoras con su valor generado y su mejora.',
+      'Dale Actualizar para volver a leer los datos.',
+    ],
+    tips: [
+      'Gris = "En observación": todavía no tiene meta. No cuenta para el cumplimiento.',
+      '"Sin datos" quiere decir que en ese periodo no hubo nada que medir; no es un cero.',
+      'Las metas se ponen por SQL (ver el manual). Aquí no se cambia nada.',
+    ],
+    roles: [R.admin_general],
+  },
+  {
+    id: 'mis-kpis',
+    manual: 'kpis',
+    titulo: 'Mis KPIs',
+    queEs: 'Los números de tu trabajo que se están midiendo, arriba de tu pantalla de inicio.',
+    paraQueSirve: 'Saber cómo vas esta semana y cómo te fue la anterior, sin preguntarle a nadie.',
+    pasos: [
+      'Cada cuadro es un número tuyo: por ejemplo, cuántas órdenes terminaste en tu etapa.',
+      '"Ahora" es la semana en curso (miércoles a martes); "Anterior", la semana pasada.',
+      'El color dice cómo vas: verde en meta, amarillo cerca, rojo fuera de meta.',
+      'Gris "En observación" quiere decir que todavía no hay meta: solo se está midiendo.',
+      'Toca "¿Cómo se calcula?" para ver de dónde sale el número.',
+    ],
+    tips: [
+      'Los números salen solos de lo que ya capturas en la página (Iniciar, Terminado, etc.).',
+      'Si algo no cuadra, avísale a administración.',
+    ],
+    roles: ['Todos los que tengan KPIs asignados'],
+  },
 
   // ─────────────────────────────── Fábrica ────────────────────────────────
   {

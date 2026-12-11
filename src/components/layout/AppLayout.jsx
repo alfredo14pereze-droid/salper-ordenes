@@ -17,7 +17,7 @@ import {
   canViewTalleros,
   isCapturaProduccion,
   canCapturarProduccion,
-  canViewProduccionMontos, canVerOperacionesProduccion, canUsarCotizador, esCosturaConsultaHojas,
+  canViewProduccionMontos, canViewKpisTablero, canVerOperacionesProduccion, canUsarCotizador, esCosturaConsultaHojas,
   canVerRankingProduccion,
   canViewPedidosTienda,
   canViewEstadisticas,
@@ -140,6 +140,8 @@ export default function AppLayout({ children }) {
     { to: '/estadisticas', label: 'Estadísticas', show: canViewEstadisticas(role) },
     // V72 — estadísticas de producción (admin_general / admin_fabrica).
     { to: '/estadisticas-produccion', label: 'Estadísticas de producción', show: canViewProduccionMontos(role) },
+    // KPIs Fase 1 — Tablero general de KPIs (solo admin_general).
+    { to: '/kpis/tablero', label: 'Tablero KPIs', show: canViewKpisTablero(role) },
     { to: '/calendario', label: 'Calendario', show: !restricted && !tiendaBasica && !soloConsultaTienda },
     // V78 — pendientes tienda <-> fábrica: los roles de fábrica también lo ven.
     { to: '/pendientes', label: 'Pendientes', show: canViewPendientes(role) },

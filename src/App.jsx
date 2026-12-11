@@ -58,6 +58,7 @@ import ProduccionOperacionesPage from './pages/ProduccionOperacionesPage'
 import ImprimirOperacionesPage from './pages/ImprimirOperacionesPage'
 import CotizadorPage from './pages/CotizadorPage'
 import EstadisticasProduccionPage from './pages/EstadisticasProduccionPage'
+import KpisTableroPage from './pages/KpisTableroPage'
 import TalleroDetailPage from './pages/TalleroDetailPage'
 import InventarioPage from './pages/InventarioPage'
 import InventarioTraspasosPage from './pages/InventarioTraspasosPage'
@@ -213,6 +214,8 @@ function AuthGate() {
           <Route path="/consumos-prenda" element={<ConsumosPrendaPage />} />
           <Route path="/control-rapido" element={<ControlRapidoPage />} />
           <Route path="/estadisticas" element={<EstadisticasPage />} />
+          {/* KPIs Fase 1 — Tablero general (solo admin_general, ver canViewKpisTablero). */}
+          <Route path="/kpis/tablero" element={<KpisTableroPage />} />
           {/* V57 — Pedidos Colegio (beta): cada página se protege sola con
               RequireRole (solo admin_general); el servidor lo exige igual. */}
           <Route path="/produccion/captura" element={<ProduccionCapturaPage />} />

@@ -16,6 +16,7 @@ import { esChofer, hasRestrictedNav, isTiendaBasica } from '../utils/permissions
 import { esRolDeEstacion } from '../config/vistasPorRol'
 import EstacionHomePage from './EstacionHomePage'
 import ChoferHomePage from './ChoferHomePage'
+import MisKpis from '../components/kpis/MisKpis'
 import AyudaModulo from '../components/common/AyudaModulo'
 
 const emptyFilters = { types: [], statuses: [], search: '' }
@@ -35,11 +36,22 @@ const DASHBOARD_STATUS_GROUPS = STATUS_GROUPS.filter((g) => g.key !== 'completad
 // DashboardContent) para no romper las reglas de hooks: cada rama monta un
 // componente distinto con su propio set de hooks, en vez de un `return`
 // temprano entre llamadas a hooks del mismo componente.
+// KPIs (Fase 1) — "Mis KPIs" va arriba del inicio de CUALQUIER rol que tenga
+// asignaciones activas; sin asignaciones no pinta nada.
 export default function DashboardPage() {
   const { role } = useAuth()
-  if (esRolDeEstacion(role)) return <EstacionHomePage />
-  if (esChofer(role)) return <ChoferHomePage />
-  return <DashboardContent />
+  let inicio
+  if (esRolDeEstacion(role)) inicio = <EstacionHomePage />
+  else if (esChofer(role)) inicio = <ChoferHomePage />
+  else inicio = <DashboardContent />
+  // Las vistas de estación y chofer son una columna angosta: Mis KPIs se alinea con ella.
+  const angosto = esRolDeEstacion(role) || esChofer(role)
+  return (
+    <>
+      <MisKpis angosto={angosto} />
+      {inicio}
+    </>
+  )
 }
 
 function DashboardContent() {

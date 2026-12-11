@@ -365,6 +365,12 @@ export function canViewPedidosTienda(role) {
 // tiempo) para quien toma decisiones, no para operarlo día a día. Pedido
 // explícito del usuario: solo los 3 roles "admin_*" (general, tienda,
 // fábrica) — ni ventas/contabilidad ni ningún rol de etapa de fábrica.
+// KPIs (Fase 1) — el Tablero general de KPIs es solo de admin_general (el
+// "super_admin" del pedido). Paso 1: vista de validación, solo lectura.
+export function canViewKpisTablero(role) {
+  return role === 'admin_general'
+}
+
 export function canViewEstadisticas(role) {
   return role === 'admin_general' || role === 'admin_tienda' || role === 'admin_fabrica' || role === 'admin_fabrica_lectura'
 }
