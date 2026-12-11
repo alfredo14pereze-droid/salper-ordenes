@@ -255,6 +255,9 @@ export const GARMENT_OPTIONS_SUBLIMACION = [
   'Chamarra',
   'Sudadera',
   'Pantalonera',
+  // 2026-12-11 — playera con gorro: prenda de arriba (nombres y números),
+  // manga larga (se llena sola al escogerla) y sin bolsa.
+  'Playera con gorro',
   // 2026-10-24 — banderas: sin cuello/manga ni nombres y números; en
   // "Tallas y cantidades" se escribe la medida (ej. 1 × 1.5 m).
   'Bandera',
@@ -282,4 +285,9 @@ export const GARMENT_TOP_KEYS_SUBLIMACION = [
   'Camisola cerrada',
   'Chamarra',
   'Sudadera',
+  'Playera con gorro',
 ]
+
+// Prendas de sublimación con manga ya definida: al escogerlas, el campo Manga
+// se llena solo (si está vacío). Se puede cambiar a mano.
+export const GARMENT_MANGA_FIJA_SUBLIMACION = { 'Playera con gorro': 'Larga' }

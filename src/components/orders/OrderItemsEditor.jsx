@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { cambioDePrenda, esComprada, marcarComprada, puedeSerComprada } from '../../utils/prendaComprada'
-import { GARMENT_COLORS, GARMENT_OPTIONS_SUBLIMACION, GARMENT_SHORT_KEYS_SUBLIMACION, GARMENT_SIN_ROSTER_SUBLIMACION, GARMENT_TOP_KEYS_SUBLIMACION, ORDER_TYPES_REQUIRING_PANTONE } from '../../lib/constants'
+import { GARMENT_COLORS, GARMENT_MANGA_FIJA_SUBLIMACION, GARMENT_OPTIONS_SUBLIMACION, GARMENT_SHORT_KEYS_SUBLIMACION, GARMENT_SIN_ROSTER_SUBLIMACION, GARMENT_TOP_KEYS_SUBLIMACION, ORDER_TYPES_REQUIRING_PANTONE } from '../../lib/constants'
 import TelaSelect from './TelaSelect'
 import ProductoAutocomplete from './ProductoAutocomplete'
 import OrderTelaResumen from './OrderTelaResumen'
@@ -274,7 +274,14 @@ function OrderItemsEditorGeneral({
                   <select
                     className="input"
                     value={item.garment}
-                    onChange={(e) => updateItem(itemIndex, cambioDePrenda(item, e.target.value))}
+                    onChange={(e) => {
+                      const garment = e.target.value
+                      const cambios = cambioDePrenda(item, garment)
+                      // 2026-12-11 — playera con gorro: manga larga por defecto.
+                      const manga = GARMENT_MANGA_FIJA_SUBLIMACION[garment]
+                      if (manga && !String(item.manga || '').trim()) cambios.manga = manga
+                      updateItem(itemIndex, cambios)
+                    }}
                   >
                     <option value="">Selecciona…</option>
                     {GARMENT_OPTIONS_SUBLIMACION.map((g) => (
