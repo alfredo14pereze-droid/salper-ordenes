@@ -9203,3 +9203,12 @@ solo se reacomodó y se plegó. Las pantallas de estación (`EstacionOrderPage`)
   `salper-limpiar-harness`, puerto 5232, sin commit) con la pantalla real a 375 px y 1280 px: sin desbordes, secciones
   abren/cierran, "Detalles de la prenda" cuenta lo capturado, menú PDF abre la vista previa. También abre bien con
   contabilidad. **No probado** con sesión ni datos reales, ni con los demás roles (la lógica de quién ve qué tarjeta es la misma de antes).
+
+## 2026-12-11 — Sublimación: prenda «Playera con gorro» (sin SQL)
+
+- Nueva opción en `GARMENT_OPTIONS_SUBLIMACION` y en `GARMENT_TOP_KEYS_SUBLIMACION` (lleva nombres y números,
+  cuello y manga). No pregunta «¿Lleva bolsas?» (eso es solo short / falda short). Tiene Fabricada/Comprada por
+  llevar "playera" en el nombre.
+- Manga larga: `GARMENT_MANGA_FIJA_SUBLIMACION` llena Manga con «Larga» al escogerla, solo si está vacía.
+- En `main`/producción (7a4f717, Vercel success, bundle App-EURs4cUM.js trae el texto). Solo `vite build`; no probado
+  con sesión.
