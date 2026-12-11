@@ -9197,8 +9197,8 @@ solo se reacomodó y se plegó. Las pantallas de estación (`EstacionOrderPage`)
   distinta. Se dejó sin contador.
 - **Ayuda y manuales:** `ayudaModulos.js` (nueva-orden, detalle-orden) y `supabase/manuales/ordenes/1_nueva-orden.md` y
   `2_detalle-orden.md` actualizados. Para la base: `supabase/datos_2026-12-11_manuales_ordenes_limpias.sql` cambia solo los
-  párrafos afectados con `replace` y solo si siguen como estaban (comprobación `true · true`). **SIN APLICAR**: esperar el OK
-  de Alfredo.
+  párrafos afectados con `replace` y solo si siguen como estaban (comprobación `true · true`). **APLICADO** por Alfredo el
+  2026-12-11 (true · true).
 - **Probado:** 346 pruebas `node --test` + `vite build`. Ejemplo local sin base (`.claude/harness-limpiar/`, servidor
   `salper-limpiar-harness`, puerto 5232, sin commit) con la pantalla real a 375 px y 1280 px: sin desbordes, secciones
   abren/cierran, "Detalles de la prenda" cuenta lo capturado, menú PDF abre la vista previa. También abre bien con
