@@ -9167,7 +9167,7 @@ solo guarda **quién ve qué KPI** y su meta (`kpi_asignaciones`).
   promedio salen con muy pocas órdenes. Lo surtido no se captura en todas las órdenes (nov: 18 de 52 sin captura) y esas
   no entran a remisiones exactas.
 
-## 2026-12-11 — Nueva orden y detalle de orden más limpios (rama `limpiar-ordenes`, sin SQL de esquema; app SIN publicar)
+## 2026-12-11 — Nueva orden y detalle de orden más limpios (rama `limpiar-ordenes`, sin SQL de esquema; EN main/producción bbadf1b, bundle App-BY5b2IzA.css confirmado)
 
 Pedido de Alfredo: "limpia la pantalla de nueva orden y el detalle de una orden ya creada, no tanta información". Eligió la
 **Opción 1** después de ver una demo (artifact privado "SALPER — Demo: pantallas más limpias"). No se quitó ninguna función;
