@@ -9213,7 +9213,7 @@ solo se reacomodó y se plegó. Las pantallas de estación (`EstacionOrderPage`)
 - En `main`/producción (7a4f717, Vercel success, bundle App-EURs4cUM.js trae el texto). Solo `vite build`; no probado
   con sesión.
 
-## V229 — Caja Chica (2026-12-12, rama `caja-chica`, SQL V229 e histórico APLICADOS; app SIN publicar en `main`)
+## V229 — Caja Chica (2026-12-12, rama `caja-chica`, SQL V229, histórico y manual APLICADOS; EN `main`/producción)
 
 Reemplaza el Google Sheet «Caja Chica Salper». Ruta `/app/caja-chica`, solo `admin_general` (permiso `caja.usar`).
 **El repo es público: nunca subir conceptos, montos ni el CSV de la caja.**
@@ -9228,7 +9228,7 @@ Reemplaza el Google Sheet «Caja Chica Salper». Ruta `/app/caja-chica`, solo `a
   genera el SQL (fuera del repo). El SQL se detiene si la caja ya tiene datos. Importado el 2026-12-12: 216 movimientos y
   un arqueo; producción comparada fila por fila con el CSV, 0 diferencias. No volver a correrlo.
 - **Ayuda y manual:** `ayudaModulos.js` y `supabase/manuales/administracion/7_caja-chica.md`. SQL del manual:
-  `supabase/datos_2026-12-12_manual_caja_chica.sql`, **PENDIENTE de aplicar**. Los manuales los lee cualquier usuario con
+  `supabase/datos_2026-12-12_manual_caja_chica.sql`, **APLICADO** 2026-12-12 (1 · true). Los manuales los lee cualquier usuario con
   sesión, por eso no lleva datos de la caja.
 - **Probado:** 359 pruebas + build; V229 e importación ensayadas en PGlite (RLS, saldos, repetición, reversión); pantalla en
   ejemplo local de 375 a 1360 px. **No probado** con sesión real ni en iPhone.
