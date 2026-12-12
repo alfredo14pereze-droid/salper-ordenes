@@ -126,3 +126,6 @@
   .caja-paso { grid-template-columns: 40px minmax(0, 1fr) 40px; }
   .caja-paso button { min-height: 40px; }
 }
+
+/* V230: solo vista */
+.caja-arqueo.is-solo-ver tbody td:nth-child(2) { text-align: center; font-weight: 700; padding: 6px 0; }

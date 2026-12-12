@@ -10,8 +10,9 @@ import TablaMovimientos from '../components/caja/TablaMovimientos'
 import PanelArqueo from '../components/caja/PanelArqueo'
 import HistorialArqueos from '../components/caja/HistorialArqueos'
 import MovimientoModal from '../components/caja/MovimientoModal'
+import { useAuth } from '../contexts/AuthContext'
 import { useFiltrosUrl } from '../hooks/useFiltrosUrl'
-import { canUsarCajaChica } from '../utils/permissions'
+import { canUsarCajaChica, canVerCajaChica } from '../utils/permissions'
 import { conceptosUsados, dinero, filtrarMovimientos, movimientoDeDiferencia, reporteCajaChica, saldoDisponible, totalesMovimientos } from '../utils/cajaChica'
 import { crearMovimientoCaja, editarMovimientoCaja, eliminarMovimientoCaja, fetchArqueosCaja, fetchMovimientosCaja, fetchNombresCaja, guardarArqueoCaja } from '../services/cajaChicaService'
 import '../components/caja/cajaChica.css'
@@ -21,16 +22,19 @@ function ordenGuardado() {
   try { return localStorage.getItem(CLAVE_ORDEN) === '1' } catch { return false }
 }
 
-// V229 — Caja Chica (reemplaza el Google Sheet). Solo quien tenga caja.usar.
+// V229 — Caja Chica (reemplaza el Google Sheet). Con caja.usar se captura; con
+// caja.ver (V230) solo se mira: la base rechaza cualquier escritura.
 export default function CajaChicaPage() {
   return (
-    <RequireRole allow={canUsarCajaChica}>
+    <RequireRole allow={canVerCajaChica}>
       <CajaChica />
     </RequireRole>
   )
 }
 
 function CajaChica() {
+  const { role } = useAuth()
+  const soloVer = !canUsarCajaChica(role)
   const [filas, setFilas] = useState(null)
   const [error, setError] = useState(null)
   const [nombres, setNombres] = useState({})
@@ -152,7 +156,9 @@ function CajaChica() {
             <p className="caja-resumen__nota">{filtros.hayActivos ? 'Totales de lo filtrado. El saldo siempre es el real.' : 'Totales de todos los movimientos, sin el saldo inicial.'}</p>
           </div>
 
-          <CapturaRapida conceptos={conceptos} borrador={borrador} onGuardar={guardar} />
+          {soloVer
+            ? <p className="caja-resumen__nota">Solo vista: puedes consultar y descargar, no hacer cambios.</p>
+            : <CapturaRapida conceptos={conceptos} borrador={borrador} onGuardar={guardar} />}
 
           {fallidos.map(({ k, mov, mensaje }) => (
             <div key={k} className="caja-fallido" role="alert">
@@ -169,21 +175,21 @@ function CajaChica() {
 
           {visibles.length === 0
             ? <EmptyState>{todas.length === 0 ? 'Todavía no hay movimientos.' : 'No hay movimientos con estos filtros.'}</EmptyState>
-            : <TablaMovimientos filas={visibles} invertido={invertido} enfocar={enfocar} onEditar={setEditando} />}
+            : <TablaMovimientos filas={visibles} invertido={invertido} enfocar={enfocar} onEditar={soloVer ? null : setEditando} />}
           </div>
           <aside className="caja-lado">
             {errorArqueos && <ErrorState error={errorArqueos} onRetry={cargarArqueos} />}
             {!arqueos ? (!errorArqueos && <Loading />) : (
-              <PanelArqueo ultimo={arqueos[0]} nombres={nombres} saldo={saldoDisponible(todas)} onGuardar={guardarArqueo}
+              <PanelArqueo soloVer={soloVer} ultimo={arqueos[0]} nombres={nombres} saldo={saldoDisponible(todas)} onGuardar={guardarArqueo}
                 onRegistrarDiferencia={(d) => setBorrador(movimientoDeDiferencia(d, format(new Date(), 'yyyy-MM-dd')))} />
             )}
           </aside>
-          {arqueos && <HistorialArqueos arqueos={arqueos} nombres={nombres} />}
+          {arqueos && <HistorialArqueos soloVer={soloVer} arqueos={arqueos} nombres={nombres} />}
           </div>
         </>
       )}
 
-      {editando && <MovimientoModal key={editando.id} movimiento={editando} nombres={nombres} onEditar={editar} onEliminar={eliminar} onClose={() => setEditando(null)} />}
+      {!soloVer && editando && <MovimientoModal key={editando.id} movimiento={editando} nombres={nombres} onEditar={editar} onEliminar={eliminar} onClose={() => setEditando(null)} />}
     </div>
   )
 }

@@ -984,3 +984,9 @@ export const CAJA_CHICA_ROLES = ['admin_general']
 export function canUsarCajaChica(role) {
   return tiene(role, 'caja.usar', () => CAJA_CHICA_ROLES.includes(role))
 }
+
+// V230 — solo vista (caja.ver). Quien captura también ve.
+export const CAJA_CHICA_VER_ROLES = ['admin_general', 'admin_fabrica', 'admin_tienda']
+export function canVerCajaChica(role) {
+  return canUsarCajaChica(role) || tiene(role, 'caja.ver', () => CAJA_CHICA_VER_ROLES.includes(role))
+}

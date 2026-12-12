@@ -8,7 +8,9 @@ titulo: Caja Chica
 
 ## ¿Quién lo usa?
 
-- **Solo administración general.** A los demás no les sale en el menú y no pueden leer sus datos.
+- **Administración general**: captura, corrige y guarda arqueos.
+- **Administración de fábrica y de tienda**: solo ven y descargan. No les salen los botones para cambiar.
+- A los demás no les sale en el menú y no pueden leer sus datos.
 
 ## Antes de empezar
 

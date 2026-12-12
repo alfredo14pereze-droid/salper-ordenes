@@ -9232,3 +9232,11 @@ Reemplaza el Google Sheet «Caja Chica Salper». Ruta `/app/caja-chica`, solo `a
   sesión, por eso no lleva datos de la caja.
 - **Probado:** 359 pruebas + build; V229 e importación ensayadas en PGlite (RLS, saldos, repetición, reversión); pantalla en
   ejemplo local de 375 a 1360 px. **No probado** con sesión real ni en iPhone.
+
+### V230 — Caja Chica: solo vista para otros admins (2026-12-12, rama `caja-chica`, SQL PENDIENTE de aplicar; app SIN publicar)
+
+- Permiso nuevo `caja.ver` (admin_general, admin_fabrica, admin_tienda). `caja.usar` sigue solo en admin_general y es el
+  único que escribe; las RPC de V229 no cambiaron. La lectura pasa por `caja_chica_puede_ver()`.
+- Pantalla: `canVerCajaChica` abre el módulo; sin `canUsarCajaChica` no salen captura, Editar ni botones del arqueo, y
+  «Dinero» muestra el último arqueo tal como se guardó.
+- El mismo SQL actualiza el manual. Probado en PGlite y en pantalla local con los cinco roles.

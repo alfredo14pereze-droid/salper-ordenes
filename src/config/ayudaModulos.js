@@ -255,8 +255,9 @@ export const AYUDA_MODULOS = [
       'Los filtros no cambian el saldo: cada renglón muestra siempre el real.',
       'Después de guardar un depósito, la captura regresa a Cargo.',
       '"Registrar diferencia como movimiento" solo llena la captura: revísala y dale Guardar.',
+      'Administración de fábrica y de tienda solo ven y descargan; capturar y corregir es de administración general.',
     ],
-    roles: [R.admin_general],
+    roles: [R.admin_general, R.admin_fabrica, R.admin_tienda],
   },
   {
     id: 'pedidos',

@@ -7,7 +7,8 @@ const aTexto = (n) => (Number(n) ? String(n) : '')
 
 // Conteo de billetes, igual que la tabla "Dinero" del Sheet. Abre con el último
 // arqueo guardado. `onGuardar` regresa el error, o null si quedó.
-export default function PanelArqueo({ ultimo, nombres, saldo, onGuardar, onRegistrarDiferencia }) {
+// Con `soloVer` muestra ese arqueo tal como se guardó, sin campos que cambiar.
+export default function PanelArqueo({ soloVer, ultimo, nombres, saldo, onGuardar, onRegistrarDiferencia }) {
   const [conteo, setConteo] = useState(VACIO)
   const [cambio, setCambio] = useState('')
   const [notas, setNotas] = useState('')
@@ -25,7 +26,7 @@ export default function PanelArqueo({ ultimo, nombres, saldo, onGuardar, onRegis
   const limpio = useMemo(() => conteoLimpio(conteo), [conteo])
   const montoCambio = leerCambio(cambio)
   const total = totalContado(limpio, montoCambio ?? 0)
-  const diferencia = diferenciaArqueo(total, saldo)
+  const diferencia = diferenciaArqueo(total, soloVer && ultimo ? Number(ultimo.saldo_sistema) : saldo)
 
   function poner(d, texto) {
     tocado.current = true
@@ -39,7 +40,7 @@ export default function PanelArqueo({ ultimo, nombres, saldo, onGuardar, onRegis
 
   async function guardar(e) {
     e.preventDefault()
-    if (ocupado) return
+    if (ocupado || soloVer) return
     if (montoCambio === null) return setMensaje({ error: true, texto: 'Revisa el monto de CAMBIO: por ejemplo 125.50' })
     setOcupado(true)
     setMensaje(null)
@@ -52,8 +53,15 @@ export default function PanelArqueo({ ultimo, nombres, saldo, onGuardar, onRegis
     setMensaje({ error: false, texto: `Arqueo guardado: ${dinero(data.total_contado)} contados, ${textoDiferencia(Number(data.diferencia)).toLowerCase()}.` })
   }
 
+  const pie = (
+    <p className="caja-modal__quien">
+      {ultimo ? `Último arqueo: ${formatDateTime(ultimo.fecha_hora)}${nombres[ultimo.creado_por] ? ` · ${nombres[ultimo.creado_por]}` : ''}` : 'Todavía no hay arqueos guardados.'}
+    </p>
+  )
+  if (soloVer && !ultimo) return <div className="card caja-arqueo"><h3>Dinero</h3>{pie}</div>
+
   return (
-    <form className="card caja-arqueo" onSubmit={guardar} noValidate data-enter-next aria-label="Arqueo de billetes">
+    <form className={'card caja-arqueo' + (soloVer ? ' is-solo-ver' : '')} onSubmit={guardar} noValidate data-enter-next aria-label="Arqueo de billetes">
       <h3>Dinero</h3>
       <table>
         <thead><tr><th>Denominación</th><th>Cantidad</th><th className="caja-num">Total</th></tr></thead>
@@ -61,8 +69,8 @@ export default function PanelArqueo({ ultimo, nombres, saldo, onGuardar, onRegis
           <tr>
             <th scope="row">CAMBIO</th>
             <td>
-              <input className="input" inputMode="decimal" autoComplete="off" placeholder="0.00" value={cambio} aria-label="Cambio, monto directo"
-                onFocus={(e) => e.target.select()} onChange={(e) => { tocado.current = true; setMensaje(null); setCambio(e.target.value) }} />
+              {soloVer ? dinero(montoCambio) : <input className="input" inputMode="decimal" autoComplete="off" placeholder="0.00" value={cambio} aria-label="Cambio, monto directo"
+                onFocus={(e) => e.target.select()} onChange={(e) => { tocado.current = true; setMensaje(null); setCambio(e.target.value) }} />}
             </td>
             <td className="caja-num">{montoCambio === null ? '—' : dinero(montoCambio)}</td>
           </tr>
@@ -70,12 +78,12 @@ export default function PanelArqueo({ ultimo, nombres, saldo, onGuardar, onRegis
             <tr key={d}>
               <th scope="row">{d}</th>
               <td>
-                <span className="caja-paso">
+                {soloVer ? limpio[d] : <span className="caja-paso">
                   <button type="button" tabIndex={-1} onClick={() => sumar(d, -1)} disabled={!limpio[d]} aria-label={`Quitar uno de ${d}`}>−</button>
                   <input className="input" inputMode="numeric" autoComplete="off" placeholder="0" value={conteo[d]} aria-label={`Cantidad de ${d}`}
                     onFocus={(e) => e.target.select()} onChange={(e) => poner(d, e.target.value)} />
                   <button type="button" tabIndex={-1} onClick={() => sumar(d, 1)} aria-label={`Agregar uno de ${d}`}>+</button>
-                </span>
+                </span>}
               </td>
               <td className="caja-num">{dinero(limpio[d] * Number(d))}</td>
             </tr>
@@ -90,19 +98,19 @@ export default function PanelArqueo({ ultimo, nombres, saldo, onGuardar, onRegis
         </tfoot>
       </table>
 
-      {diferencia !== 0 && (
+      {!soloVer && diferencia !== 0 && (
         <button type="button" className="btn btn--secondary btn--small" onClick={() => onRegistrarDiferencia(diferencia)}>
           Registrar diferencia como movimiento
         </button>
       )}
+      {!soloVer && <>
       <label className="caja-campo"><span>Notas (opcional)</span>
         <input className="input" value={notas} onChange={(e) => setNotas(e.target.value)} />
       </label>
       <button type="submit" className="btn btn--primary" disabled={ocupado}>{ocupado ? 'Guardando…' : 'Guardar arqueo'}</button>
+      </>}
       {mensaje && <p className={mensaje.error ? 'caja-error' : undefined} role={mensaje.error ? 'alert' : 'status'}>{mensaje.texto}</p>}
-      <p className="caja-modal__quien">
-        {ultimo ? `Último arqueo: ${formatDateTime(ultimo.fecha_hora)}${nombres[ultimo.creado_por] ? ` · ${nombres[ultimo.creado_por]}` : ''}` : 'Todavía no hay arqueos guardados.'}
-      </p>
+      {pie}
     </form>
   )
 }

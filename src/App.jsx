@@ -198,7 +198,7 @@ function AuthGate() {
           <Route path="/crm/:id" element={<CrmEmpresaPage />} />
           {/* V213 — cotizaciones del formulario público (admin_general / admin_tienda). */}
           <Route path="/cotizaciones-web" element={<CotizacionesWebPage />} />
-          {/* V229 — Caja Chica (caja.usar: solo admin_general). */}
+          {/* V229 — Caja Chica (caja.usar captura; caja.ver solo mira, V230). */}
           <Route path="/caja-chica" element={<CajaChicaPage />} />
           <Route path="/entregas" element={<EntregaMasivaPage />} />
           {/* V176 — pedidos: varias órdenes con un anticipo, abonos y factura. */}

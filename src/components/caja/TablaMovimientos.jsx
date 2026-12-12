@@ -4,7 +4,7 @@ import { fechaCelda } from '../../utils/reporte'
 import { dinero } from '../../utils/cajaChica'
 
 // Igual que el Sheet. `enfocar` = { id } de lo recién guardado, o {} para ir a
-// lo más reciente; cada objeto nuevo mueve el scroll una vez.
+// lo más reciente; cada objeto nuevo mueve el scroll una vez. Sin `onEditar` es solo vista.
 export default function TablaMovimientos({ filas, invertido, enfocar, onEditar }) {
   const caja = useRef(null)
   const lista = invertido ? [...filas].reverse() : filas
@@ -25,7 +25,7 @@ export default function TablaMovimientos({ filas, invertido, enfocar, onEditar }
           <tr>
             <th>Fecha</th><th>Beneficiario</th>
             <th className="caja-num">Cargos</th><th className="caja-num">Depósitos</th><th className="caja-num">Saldo</th>
-            <th><span className="caja-oculto">Acciones</span></th>
+            {onEditar && <th><span className="caja-oculto">Acciones</span></th>}
           </tr>
         </thead>
         <tbody>
@@ -37,9 +37,9 @@ export default function TablaMovimientos({ filas, invertido, enfocar, onEditar }
               <td className={'caja-num caja-cargo' + (m.tipo === 'cargo' ? '' : ' is-vacia')}>{m.tipo === 'cargo' && dinero(m.monto)}</td>
               <td className={'caja-num caja-deposito' + (m.tipo === 'deposito' ? '' : ' is-vacia')}>{m.tipo === 'deposito' && dinero(m.monto)}</td>
               <td className="caja-num caja-tabla__saldo">{dinero(m.saldo)}</td>
-              <td className="caja-tabla__accion">
+              {onEditar && <td className="caja-tabla__accion">
                 <button type="button" className="btn btn--ghost btn--small" onClick={() => onEditar(m)} aria-label={`Editar ${m.concepto}`}>Editar</button>
-              </td>
+              </td>}
             </tr>
           ))}
         </tbody>
