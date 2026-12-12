@@ -241,17 +241,20 @@ export const AYUDA_MODULOS = [
   {
     id: 'caja-chica',
     titulo: 'Caja Chica',
-    queEs: 'El libro del efectivo: cada salida (cargo) y entrada (depósito) con su saldo corrido.',
+    queEs: 'El libro del efectivo: cada salida (cargo) y entrada (depósito) con su saldo corrido, y el conteo de billetes.',
     paraQueSirve: 'Saber cuánto efectivo debe haber y en qué se fue, sin llevar el Google Sheet.',
     pasos: [
       'Escribe el concepto, Enter, el monto y Enter otra vez: se guarda y regresas al concepto con la misma fecha.',
       'Escoge Cargo (salida) o Depósito (entrada). En Monto, la tecla + cambia a depósito y − a cargo.',
       'Arriba ves el saldo disponible y los totales de lo que tengas filtrado.',
       'Dale Editar a un renglón para corregirlo o eliminarlo: los saldos siguientes se recalculan solos.',
+      'En "Dinero" pon cuántos billetes y monedas hay (CAMBIO es un monto directo): te dice si cuadra, sobra o falta.',
+      'Dale Guardar arqueo para dejar la foto del conteo; queda en el Historial de arqueos.',
     ],
     tips: [
       'Los filtros no cambian el saldo: cada renglón muestra siempre el real.',
       'Después de guardar un depósito, la captura regresa a Cargo.',
+      '"Registrar diferencia como movimiento" solo llena la captura: revísala y dale Guardar.',
     ],
     roles: [R.admin_general],
   },

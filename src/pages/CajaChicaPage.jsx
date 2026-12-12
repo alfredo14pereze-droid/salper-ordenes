@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { format } from 'date-fns'
 import RequireRole from '../components/common/RequireRole'
 import { Loading, ErrorState, EmptyState } from '../components/common/States'
 import AyudaModulo from '../components/common/AyudaModulo'
@@ -6,11 +7,13 @@ import BarraFiltros from '../components/common/BarraFiltros'
 import ExportarBoton from '../components/common/ExportarBoton'
 import CapturaRapida from '../components/caja/CapturaRapida'
 import TablaMovimientos from '../components/caja/TablaMovimientos'
+import PanelArqueo from '../components/caja/PanelArqueo'
+import HistorialArqueos from '../components/caja/HistorialArqueos'
 import MovimientoModal from '../components/caja/MovimientoModal'
 import { useFiltrosUrl } from '../hooks/useFiltrosUrl'
 import { canUsarCajaChica } from '../utils/permissions'
-import { conceptosUsados, dinero, filtrarMovimientos, reporteCajaChica, saldoDisponible, totalesMovimientos } from '../utils/cajaChica'
-import { crearMovimientoCaja, editarMovimientoCaja, eliminarMovimientoCaja, fetchMovimientosCaja, fetchNombresCaja } from '../services/cajaChicaService'
+import { conceptosUsados, dinero, filtrarMovimientos, movimientoDeDiferencia, reporteCajaChica, saldoDisponible, totalesMovimientos } from '../utils/cajaChica'
+import { crearMovimientoCaja, editarMovimientoCaja, eliminarMovimientoCaja, fetchArqueosCaja, fetchMovimientosCaja, fetchNombresCaja, guardarArqueoCaja } from '../services/cajaChicaService'
 import '../components/caja/cajaChica.css'
 
 const CLAVE_ORDEN = 'salper:caja:invertido'
@@ -36,6 +39,9 @@ function CajaChica() {
   const [editando, setEditando] = useState(null)
   const [guardando, setGuardando] = useState(0)
   const [fallidos, setFallidos] = useState([]) // capturas que la base no aceptó
+  const [arqueos, setArqueos] = useState(null)
+  const [errorArqueos, setErrorArqueos] = useState(null)
+  const [borrador, setBorrador] = useState(null) // diferencia del arqueo, lista para revisar
   const filtros = useFiltrosUrl(['q', 'desde', 'hasta'])
   const turno = useRef(0)
   const cola = useRef(Promise.resolve())
@@ -52,10 +58,17 @@ function CajaChica() {
     if (foco) setEnfocar(foco)
   }, [])
 
+  const cargarArqueos = useCallback(async () => {
+    const { data, error: err } = await fetchArqueosCaja()
+    setErrorArqueos(err)
+    if (!err) setArqueos(data)
+  }, [])
+
   useEffect(() => {
     cargar({})
+    cargarArqueos()
     fetchNombresCaja().then(({ data }) => data && setNombres(data))
-  }, [cargar])
+  }, [cargar, cargarArqueos])
 
   // Uno tras otro, para que `orden` quede como se capturó.
   function guardar(mov) {
@@ -68,6 +81,17 @@ function CajaChica() {
       if (res.error) setFallidos((l) => [...l, { k, mov, mensaje: res.error.message }])
       else cargar({ id: res.data?.id })
     })
+  }
+
+  // Espera a las capturas pendientes: el saldo de la foto debe incluirlas.
+  async function guardarArqueo(arqueo) {
+    await cola.current
+    let res
+    try { res = await guardarArqueoCaja(arqueo) } catch (e) { res = { error: e } }
+    if (res.error) return { error: res.error }
+    setArqueos((l) => [res.data, ...(l || [])])
+    cargar() // por si otra persona capturó algo mientras se contaba
+    return res
   }
 
   const quitarFallido = (k) => setFallidos((l) => l.filter((f) => f.k !== k))
@@ -128,7 +152,7 @@ function CajaChica() {
             <p className="caja-resumen__nota">{filtros.hayActivos ? 'Totales de lo filtrado. El saldo siempre es el real.' : 'Totales de todos los movimientos, sin el saldo inicial.'}</p>
           </div>
 
-          <CapturaRapida conceptos={conceptos} onGuardar={guardar} />
+          <CapturaRapida conceptos={conceptos} borrador={borrador} onGuardar={guardar} />
 
           {fallidos.map(({ k, mov, mensaje }) => (
             <div key={k} className="caja-fallido" role="alert">
@@ -138,12 +162,24 @@ function CajaChica() {
             </div>
           ))}
 
+          <div className="caja-cuerpo">
+          <div className="caja-libro">
           <BarraFiltros filtros={filtros} placeholder="Buscar concepto…" fechas={{ desde: 'desde', hasta: 'hasta' }} mostrando={visibles.length} total={todas.length} />
           {recienOculto && <p className="caja-aviso" role="status">El movimiento se guardó, pero los filtros no lo muestran.</p>}
 
           {visibles.length === 0
             ? <EmptyState>{todas.length === 0 ? 'Todavía no hay movimientos.' : 'No hay movimientos con estos filtros.'}</EmptyState>
             : <TablaMovimientos filas={visibles} invertido={invertido} enfocar={enfocar} onEditar={setEditando} />}
+          </div>
+          <aside className="caja-lado">
+            {errorArqueos && <ErrorState error={errorArqueos} onRetry={cargarArqueos} />}
+            {!arqueos ? (!errorArqueos && <Loading />) : (
+              <PanelArqueo ultimo={arqueos[0]} nombres={nombres} saldo={saldoDisponible(todas)} onGuardar={guardarArqueo}
+                onRegistrarDiferencia={(d) => setBorrador(movimientoDeDiferencia(d, format(new Date(), 'yyyy-MM-dd')))} />
+            )}
+          </aside>
+          {arqueos && <HistorialArqueos arqueos={arqueos} nombres={nombres} />}
+          </div>
         </>
       )}
 

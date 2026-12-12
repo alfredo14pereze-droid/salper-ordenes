@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { format } from 'date-fns'
 import { errorFecha } from '../../utils/fechasValidas'
 import { leerMonto } from '../../utils/cajaChica'
@@ -13,7 +13,8 @@ function fechaRecordada() {
 // Captura en una fila, sin mouse: Concepto → Enter → Monto → Enter guarda y
 // regresa al concepto con la misma fecha. En Monto, "+" cambia a depósito y
 // "-" a cargo. No espera a la base: la página guarda en orden (onGuardar).
-export default function CapturaRapida({ conceptos, onGuardar }) {
+// `borrador` = { fecha, concepto, tipo, monto } llena los campos sin guardar.
+export default function CapturaRapida({ conceptos, borrador, onGuardar }) {
   const [fecha, setFecha] = useState(fechaRecordada)
   const [concepto, setConcepto] = useState('')
   const [tipo, setTipo] = useState('cargo')
@@ -22,6 +23,16 @@ export default function CapturaRapida({ conceptos, onGuardar }) {
   const refFecha = useRef(null)
   const refConcepto = useRef(null)
   const refMonto = useRef(null)
+
+  useEffect(() => {
+    if (!borrador) return
+    setFecha(borrador.fecha)
+    setConcepto(borrador.concepto)
+    setTipo(borrador.tipo)
+    setMonto(borrador.monto)
+    setError('')
+    refMonto.current?.focus()
+  }, [borrador])
 
   function falta(ref, mensaje) {
     setError(mensaje)

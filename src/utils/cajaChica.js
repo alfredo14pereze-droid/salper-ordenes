@@ -63,3 +63,37 @@ export function reporteCajaChica(filas, filtros = []) {
     ]),
   }], { filtros })
 }
+
+// ---- Arqueo de billetes ----
+// Las mismas llaves que acepta caja_chica_guardar_arqueo (V229).
+export const DENOMINACIONES = ['1000', '500', '200', '100', '50', '20', '10', '5', '2', '1', '0.5']
+
+const centavos = (n) => Math.round(Number(n || 0) * 100)
+
+export const conteoLimpio = (conteo) => Object.fromEntries(DENOMINACIONES.map((d) => [d, Number(conteo[d]) || 0]))
+
+// CAMBIO es un monto directo: vacío o 0 es válido; null si no se entiende.
+export const leerCambio = (texto) => (/^\s*(0+(\.0{0,2})?)?\s*$/.test(String(texto ?? '')) ? 0 : leerMonto(texto))
+
+export const totalContado = (conteo, cambio) =>
+  DENOMINACIONES.reduce((t, d) => t + (conteo[d] || 0) * centavos(d), centavos(cambio)) / 100
+
+export const diferenciaArqueo = (total, saldo) => (centavos(total) - centavos(saldo)) / 100
+
+export function textoDiferencia(d) {
+  if (d === 0) return 'Cuadra'
+  return `${d > 0 ? 'Sobra' : 'Falta'} ${dinero(Math.abs(d))}`
+}
+
+// "100×53 · 50×52 · cambio $12.00"
+export function textoConteo({ conteo, cambio }) {
+  const partes = DENOMINACIONES.filter((d) => Number(conteo?.[d])).map((d) => `${d}×${conteo[d]}`)
+  if (Number(cambio)) partes.push(`cambio ${dinero(cambio)}`)
+  return partes.join(' · ') || 'Sin billetes'
+}
+
+// Sobra dinero → depósito; falta → cargo. `hoy` = 'YYYY-MM-DD'.
+export function movimientoDeDiferencia(diferencia, hoy) {
+  const [a, m, d] = hoy.split('-')
+  return { fecha: hoy, concepto: `DIFERENCIA ${d}/${m}/${a.slice(2)}`, tipo: diferencia > 0 ? 'deposito' : 'cargo', monto: Math.abs(diferencia).toFixed(2) }
+}

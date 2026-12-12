@@ -44,3 +44,19 @@ export async function eliminarMovimientoCaja(id) {
   if (!supabase) return SIN_CONFIG
   return supabase.rpc('caja_chica_eliminar', { p_id: id })
 }
+
+// Del más reciente al más viejo. El primero precarga el conteo.
+export async function fetchArqueosCaja() {
+  if (!supabase) return SIN_CONFIG
+  return supabase
+    .from('caja_chica_arqueos')
+    .select('id, fecha_hora, conteo, cambio, total_contado, saldo_sistema, diferencia, notas, creado_por')
+    .order('fecha_hora', { ascending: false })
+    .limit(PAGINA)
+}
+
+// La base calcula total, saldo del sistema y diferencia.
+export async function guardarArqueoCaja({ conteo, cambio, notas }) {
+  if (!supabase) return SIN_CONFIG
+  return supabase.rpc('caja_chica_guardar_arqueo', { p_conteo: conteo, p_cambio: cambio, p_notas: notas || null })
+}
