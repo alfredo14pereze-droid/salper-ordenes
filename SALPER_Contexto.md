@@ -9212,3 +9212,23 @@ solo se reacomodó y se plegó. Las pantallas de estación (`EstacionOrderPage`)
 - Manga larga: `GARMENT_MANGA_FIJA_SUBLIMACION` llena Manga con «Larga» al escogerla, solo si está vacía.
 - En `main`/producción (7a4f717, Vercel success, bundle App-EURs4cUM.js trae el texto). Solo `vite build`; no probado
   con sesión.
+
+## V229 — Caja Chica (2026-12-12, rama `caja-chica`, SQL V229 e histórico APLICADOS; app SIN publicar en `main`)
+
+Reemplaza el Google Sheet «Caja Chica Salper». Ruta `/app/caja-chica`, solo `admin_general` (permiso `caja.usar`).
+**El repo es público: nunca subir conceptos, montos ni el CSV de la caja.**
+
+- **Base:** `caja_chica_movimientos` (borrado lógico, un solo saldo inicial vigente), `caja_chica_arqueos` (no se editan ni
+  se borran; `diferencia` es columna generada) y la vista `caja_chica_movimientos_saldo`. El saldo nunca se guarda: la vista
+  lo suma por `fecha, orden`. Solo se escribe por RPC (`caja_chica_crear/editar/eliminar/guardar_arqueo`).
+- **Pantalla:** `CajaChicaPage.jsx` y `components/caja/`. Captura con Enter (+ depósito, − cargo), filtros que no cambian el
+  saldo, Excel, panel «Dinero» con el último conteo, historial de arqueos y botón que llena la captura con la diferencia
+  sin guardarla.
+- **Histórico:** `scripts/caja-importar.mjs <csv> <saldo> <salida.sql>` cuadra cada fila contra la columna F y solo entonces
+  genera el SQL (fuera del repo). El SQL se detiene si la caja ya tiene datos. Importado el 2026-12-12: 216 movimientos y
+  un arqueo; producción comparada fila por fila con el CSV, 0 diferencias. No volver a correrlo.
+- **Ayuda y manual:** `ayudaModulos.js` y `supabase/manuales/administracion/7_caja-chica.md`. SQL del manual:
+  `supabase/datos_2026-12-12_manual_caja_chica.sql`, **PENDIENTE de aplicar**. Los manuales los lee cualquier usuario con
+  sesión, por eso no lleva datos de la caja.
+- **Probado:** 359 pruebas + build; V229 e importación ensayadas en PGlite (RLS, saldos, repetición, reversión); pantalla en
+  ejemplo local de 375 a 1360 px. **No probado** con sesión real ni en iPhone.
