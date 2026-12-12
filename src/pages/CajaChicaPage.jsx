@@ -1,0 +1,153 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import RequireRole from '../components/common/RequireRole'
+import { Loading, ErrorState, EmptyState } from '../components/common/States'
+import AyudaModulo from '../components/common/AyudaModulo'
+import BarraFiltros from '../components/common/BarraFiltros'
+import ExportarBoton from '../components/common/ExportarBoton'
+import CapturaRapida from '../components/caja/CapturaRapida'
+import TablaMovimientos from '../components/caja/TablaMovimientos'
+import MovimientoModal from '../components/caja/MovimientoModal'
+import { useFiltrosUrl } from '../hooks/useFiltrosUrl'
+import { canUsarCajaChica } from '../utils/permissions'
+import { conceptosUsados, dinero, filtrarMovimientos, reporteCajaChica, saldoDisponible, totalesMovimientos } from '../utils/cajaChica'
+import { crearMovimientoCaja, editarMovimientoCaja, eliminarMovimientoCaja, fetchMovimientosCaja, fetchNombresCaja } from '../services/cajaChicaService'
+import '../components/caja/cajaChica.css'
+
+const CLAVE_ORDEN = 'salper:caja:invertido'
+function ordenGuardado() {
+  try { return localStorage.getItem(CLAVE_ORDEN) === '1' } catch { return false }
+}
+
+// V229 — Caja Chica (reemplaza el Google Sheet). Solo quien tenga caja.usar.
+export default function CajaChicaPage() {
+  return (
+    <RequireRole allow={canUsarCajaChica}>
+      <CajaChica />
+    </RequireRole>
+  )
+}
+
+function CajaChica() {
+  const [filas, setFilas] = useState(null)
+  const [error, setError] = useState(null)
+  const [nombres, setNombres] = useState({})
+  const [invertido, setInvertido] = useState(ordenGuardado)
+  const [enfocar, setEnfocar] = useState({})
+  const [editando, setEditando] = useState(null)
+  const [guardando, setGuardando] = useState(0)
+  const [fallidos, setFallidos] = useState([]) // capturas que la base no aceptó
+  const filtros = useFiltrosUrl(['q', 'desde', 'hasta'])
+  const turno = useRef(0)
+  const cola = useRef(Promise.resolve())
+  const clave = useRef(0)
+
+  // Solo cuenta la última lectura: una lenta no puede pisar a una más nueva.
+  const cargar = useCallback(async (foco) => {
+    const mio = ++turno.current
+    const { data, error: err } = await fetchMovimientosCaja()
+    if (mio !== turno.current) return
+    setError(err)
+    if (err) return
+    setFilas(data)
+    if (foco) setEnfocar(foco)
+  }, [])
+
+  useEffect(() => {
+    cargar({})
+    fetchNombresCaja().then(({ data }) => data && setNombres(data))
+  }, [cargar])
+
+  // Uno tras otro, para que `orden` quede como se capturó.
+  function guardar(mov) {
+    const k = ++clave.current
+    setGuardando((n) => n + 1)
+    cola.current = cola.current.then(async () => {
+      let res
+      try { res = await crearMovimientoCaja(mov) } catch (e) { res = { error: e } }
+      setGuardando((n) => n - 1)
+      if (res.error) setFallidos((l) => [...l, { k, mov, mensaje: res.error.message }])
+      else cargar({ id: res.data?.id })
+    })
+  }
+
+  const quitarFallido = (k) => setFallidos((l) => l.filter((f) => f.k !== k))
+
+  async function editar(id, mov) {
+    const { error: err } = await editarMovimientoCaja(id, mov)
+    if (err) return err
+    setEditando(null)
+    cargar()
+    return null
+  }
+
+  async function eliminar(id) {
+    const { error: err } = await eliminarMovimientoCaja(id)
+    if (err) return err
+    setEditando(null)
+    cargar()
+    return null
+  }
+
+  function invertir() {
+    const v = !invertido
+    setInvertido(v)
+    setEnfocar({})
+    try { localStorage.setItem(CLAVE_ORDEN, v ? '1' : '0') } catch { /* solo no se recuerda */ }
+  }
+
+  const todas = useMemo(() => filas || [], [filas])
+  const visibles = useMemo(() => filtrarMovimientos(todas, filtros.valores), [todas, filtros.valores])
+  const totales = useMemo(() => totalesMovimientos(visibles), [visibles])
+  const conceptos = useMemo(() => conceptosUsados(todas), [todas])
+  const { q, desde, hasta } = filtros.valores
+  const recienOculto = enfocar.id && filtros.hayActivos && !visibles.some((m) => m.id === enfocar.id) && todas.some((m) => m.id === enfocar.id)
+
+  return (
+    <div className="page caja">
+      <div className="section-header">
+        <h2 className="section-title">Caja Chica <AyudaModulo id="caja-chica" /></h2>
+        <div className="acciones-titulo">
+          <button type="button" className="btn btn--ghost btn--small" onClick={invertir}>{invertido ? 'Más reciente abajo' : 'Más reciente arriba'}</button>
+          <ExportarBoton compacto soloExcel nombreArchivo="Caja Chica" cargando={!filas} vacio={visibles.length === 0}
+            obtenerReporte={() => reporteCajaChica(visibles, [['Búsqueda', q.trim()], ['Desde', desde], ['Hasta', hasta]])} />
+        </div>
+      </div>
+
+      {error && <ErrorState error={error} onRetry={() => cargar()} />}
+      {!filas ? (!error && <Loading />) : (
+        <>
+          <div className="caja-resumen">
+            <div className="card caja-saldo">
+              <span>Saldo disponible</span>
+              <strong>{dinero(saldoDisponible(todas))}</strong>
+              {guardando > 0 && <small role="status">Guardando…</small>}
+              {error && <small className="caja-error">Puede no estar al día</small>}
+            </div>
+            <div className="card caja-total"><span>Total cargos</span><strong className="caja-cargo">{dinero(totales.cargos)}</strong></div>
+            <div className="card caja-total"><span>Total depósitos</span><strong className="caja-deposito">{dinero(totales.depositos)}</strong></div>
+            <p className="caja-resumen__nota">{filtros.hayActivos ? 'Totales de lo filtrado. El saldo siempre es el real.' : 'Totales de todos los movimientos, sin el saldo inicial.'}</p>
+          </div>
+
+          <CapturaRapida conceptos={conceptos} onGuardar={guardar} />
+
+          {fallidos.map(({ k, mov, mensaje }) => (
+            <div key={k} className="caja-fallido" role="alert">
+              <p><strong>No se confirmó:</strong> {mov.concepto} · {mov.tipo === 'cargo' ? 'cargo' : 'depósito'} de {dinero(mov.monto)}. {mensaje} Antes de reintentar, revisa que no esté ya en la tabla.</p>
+              <button type="button" className="btn btn--secondary btn--small" onClick={() => { quitarFallido(k); guardar(mov) }}>Reintentar</button>
+              <button type="button" className="btn btn--ghost btn--small" onClick={() => quitarFallido(k)}>Descartar</button>
+            </div>
+          ))}
+
+          <BarraFiltros filtros={filtros} placeholder="Buscar concepto…" fechas={{ desde: 'desde', hasta: 'hasta' }} mostrando={visibles.length} total={todas.length} />
+          {recienOculto && <p className="caja-aviso" role="status">El movimiento se guardó, pero los filtros no lo muestran.</p>}
+
+          {visibles.length === 0
+            ? <EmptyState>{todas.length === 0 ? 'Todavía no hay movimientos.' : 'No hay movimientos con estos filtros.'}</EmptyState>
+            : <TablaMovimientos filas={visibles} invertido={invertido} enfocar={enfocar} onEditar={setEditando} />}
+        </>
+      )}
+
+      {editando && <MovimientoModal key={editando.id} movimiento={editando} nombres={nombres} onEditar={editar} onEliminar={eliminar} onClose={() => setEditando(null)} />}
+    </div>
+  )
+}

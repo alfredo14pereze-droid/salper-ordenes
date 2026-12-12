@@ -239,6 +239,23 @@ export const AYUDA_MODULOS = [
     roles: [R.admin_tienda, R.admin_general],
   },
   {
+    id: 'caja-chica',
+    titulo: 'Caja Chica',
+    queEs: 'El libro del efectivo: cada salida (cargo) y entrada (depósito) con su saldo corrido.',
+    paraQueSirve: 'Saber cuánto efectivo debe haber y en qué se fue, sin llevar el Google Sheet.',
+    pasos: [
+      'Escribe el concepto, Enter, el monto y Enter otra vez: se guarda y regresas al concepto con la misma fecha.',
+      'Escoge Cargo (salida) o Depósito (entrada). En Monto, la tecla + cambia a depósito y − a cargo.',
+      'Arriba ves el saldo disponible y los totales de lo que tengas filtrado.',
+      'Dale Editar a un renglón para corregirlo o eliminarlo: los saldos siguientes se recalculan solos.',
+    ],
+    tips: [
+      'Los filtros no cambian el saldo: cada renglón muestra siempre el real.',
+      'Después de guardar un depósito, la captura regresa a Cargo.',
+    ],
+    roles: [R.admin_general],
+  },
+  {
     id: 'pedidos',
     titulo: 'Pedidos',
     queEs: 'Un pedido junta varias órdenes de un cliente con un solo anticipo, abonos y factura.',
@@ -908,6 +925,7 @@ export const BUSCAR_Y_DESCARGAR = {
   'hojas-impresas': 'Busca por título, prenda o folio de operación y filtra por la fecha de la última impresión.',
   crm: 'En Lista, Descargar baja los prospectos filtrados; en Estadísticas, cada sección o todo, en Excel o PDF.',
   'cotizaciones-web': `Busca por nombre o empresa y filtra por estado. ${D}`,
+  'caja-chica': 'Busca por concepto y filtra por fechas. Descargar Excel baja lo que se ve, con las columnas del Sheet.',
   calendario: 'Busca por folio o cliente: las órdenes que coinciden se resaltan. También filtras por tipo; los días saturados no cambian.',
   estacion: 'Busca por folio, folio anterior o cliente en cualquier orden.',
   atr: 'Descargar baja lo que se ve en Excel o PDF. En "Qué nos falta", usa Descargar Excel o PDF.',

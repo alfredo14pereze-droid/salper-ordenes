@@ -976,3 +976,11 @@ export function canSubirAtr(role) {
 export function canVerCotizacionesWeb(role) {
   return role === 'admin_general' || role === 'admin_tienda'
 }
+
+// V229 — Caja Chica (información sensible). Un solo permiso, caja.usar,
+// que también revisa la base (caja_chica_puede). Fallback = siembra de
+// schema_v229_caja_chica.sql; se cambia en "Roles y permisos".
+export const CAJA_CHICA_ROLES = ['admin_general']
+export function canUsarCajaChica(role) {
+  return tiene(role, 'caja.usar', () => CAJA_CHICA_ROLES.includes(role))
+}

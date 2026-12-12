@@ -44,6 +44,7 @@ import AtrOcNuevaPage from './pages/AtrOcNuevaPage'
 import AtrOcDetallePage from './pages/AtrOcDetallePage'
 import CrmPage from './pages/CrmPage'
 import CotizacionesWebPage from './pages/CotizacionesWebPage'
+import CajaChicaPage from './pages/CajaChicaPage'
 import CrmEmpresaPage from './pages/CrmEmpresaPage'
 import CrmImportarPage from './pages/CrmImportarPage'
 import HojasImpresasPage from './pages/HojasImpresasPage'
@@ -197,6 +198,8 @@ function AuthGate() {
           <Route path="/crm/:id" element={<CrmEmpresaPage />} />
           {/* V213 — cotizaciones del formulario público (admin_general / admin_tienda). */}
           <Route path="/cotizaciones-web" element={<CotizacionesWebPage />} />
+          {/* V229 — Caja Chica (caja.usar: solo admin_general). */}
+          <Route path="/caja-chica" element={<CajaChicaPage />} />
           <Route path="/entregas" element={<EntregaMasivaPage />} />
           {/* V176 — pedidos: varias órdenes con un anticipo, abonos y factura. */}
           <Route path="/pedidos" element={<PedidosPage />} />

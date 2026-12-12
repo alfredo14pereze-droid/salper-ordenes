@@ -37,7 +37,7 @@ import {
   FABRICA_ETAPA_ROLES,
   ROLE_LABELS,
   esChofer,
-  RUTAS_CHOFER, canVerAtr, canVerCotizacionesWeb } from '../../utils/permissions'
+  RUTAS_CHOFER, canVerAtr, canVerCotizacionesWeb, canUsarCajaChica } from '../../utils/permissions'
 import { esRolDeEstacion } from '../../config/vistasPorRol'
 import { PEDIDOS_PROVEEDOR_HABILITADO } from '../../utils/featureFlags'
 import useCrmContador from '../crm/useCrmContador'
@@ -154,6 +154,8 @@ export default function AppLayout({ children }) {
     { to: '/crm', label: 'CRM', show: canUsarCrm(role), contador: crmPendientes },
     // V213 — solicitudes del formulario de la página pública.
     { to: '/cotizaciones-web', label: 'Cotizaciones web', show: canVerCotizacionesWeb(role), contador: cotizacionesNuevas },
+    // V229 — efectivo: movimientos y arqueo (caja.usar, solo admin_general).
+    { to: '/caja-chica', label: 'Caja Chica', icono: '💵', show: canUsarCajaChica(role) },
     // V196 — manuales de cada proceso: todos los roles los leen.
     { to: '/manuales', label: 'Manuales', show: true },
     // Manual de Procesos (solo lectura, todos los roles). Contenido en src/data/manualesProcesos.js.
