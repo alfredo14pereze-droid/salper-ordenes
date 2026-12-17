@@ -9240,3 +9240,13 @@ Reemplaza el Google Sheet «Caja Chica Salper». Ruta `/app/caja-chica`, solo `a
 - Pantalla: `canVerCajaChica` abre el módulo; sin `canUsarCajaChica` no salen captura, Editar ni botones del arqueo, y
   «Dinero» muestra el último arqueo tal como se guardó.
 - El mismo SQL actualiza el manual. Probado en PGlite y en pantalla local con los cinco roles.
+
+### V231 — Dashboard: cantidades totales en la tarjeta + filtros que no se borran (2026-12-17, rama `claude/salper-quantities-filter-persist-8bbpgu`, solo frontend, sin SQL)
+- **Cantidades**: cada tarjeta de orden (vista completa y compacta de celular) muestra
+  "Cantidad: 50 pzas" o, con varias prendas, "Playera 30 · Short 20 · Total 50 pzas".
+  Solo totales, sin desglose por talla (pedido del usuario). `resumenCantidades` en
+  `src/utils/prendas.js` (agrupa por nombre de prenda, tolera tallas vacías/raras).
+  Pruebas: `src/utils/prendas.test.js`.
+- **Filtros persistentes**: los filtros del Dashboard (tipo, estado, búsqueda) se
+  guardan en `sessionStorage` (`salper.dashboard.filtros`), así que abrir una orden y
+  regresar ya no los borra. Duran lo que la pestaña; "Limpiar filtros" los quita.
