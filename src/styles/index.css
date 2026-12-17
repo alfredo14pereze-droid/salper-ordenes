@@ -2905,6 +2905,45 @@ h4 {
   overflow: hidden;
 }
 
+/* V232 — cantidades: el número nunca se tapa, el nombre se corta con "…". */
+.order-card__cantidades {
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: var(--color-text);
+}
+.order-card__cantidad {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.order-card__cantidad-nombre {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.order-card__cantidad-num {
+  flex: none;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.order-card__cantidad--total {
+  font-weight: 700;
+  border-top: 1px solid var(--color-border, #e5e5e5);
+  margin-top: 2px;
+  padding-top: 2px;
+}
+.order-card__cantidades > .order-card__cantidad--total:first-child {
+  border-top: 0;
+  margin-top: 0;
+  padding-top: 0;
+}
+.order-card__cantidades--compacta {
+  font-size: 12px;
+  margin: 2px 0 0;
+}
+
 /* V68 — Captura de producción (teclado primero). */
 /* V118 — ya no hay columna de fecha (se quitó el selector); una sola
    columna de ancho completo para que "Operadora" ocupe todo el ancho,

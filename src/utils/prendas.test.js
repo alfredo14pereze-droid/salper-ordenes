@@ -3,8 +3,11 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { resumenCantidades } from './prendas.js'
 
-test('una sola prenda: solo el total', () => {
-  assert.equal(resumenCantidades({ items: [{ garment: 'Playera', sizes: [{ talla: 'M', cantidad: '10' }, { talla: 'G', cantidad: 5 }] }] }), '15 pzas')
+test('una sola prenda', () => {
+  assert.deepEqual(resumenCantidades({ items: [{ garment: 'Playera', sizes: [{ talla: 'M', cantidad: '10' }, { talla: 'G', cantidad: 5 }] }] }), {
+    total: 15,
+    porPrenda: [{ nombre: 'Playera', piezas: 15 }],
+  })
 })
 
 test('varias prendas: total por prenda y total general, agrupando nombres repetidos', () => {
@@ -15,11 +18,14 @@ test('varias prendas: total por prenda y total general, agrupando nombres repeti
       { garment: 'playera ', color: 'Blanca', sizes: [{ talla: 'S', cantidad: 20 }] },
     ],
   }
-  assert.equal(resumenCantidades(order), 'Playera 30 · Short 7 · Total 37 pzas')
+  assert.deepEqual(resumenCantidades(order), {
+    total: 37,
+    porPrenda: [{ nombre: 'Playera', piezas: 30 }, { nombre: 'Short', piezas: 7 }],
+  })
 })
 
 test('datos raros o vacíos no rompen', () => {
-  assert.equal(resumenCantidades({}), '')
-  assert.equal(resumenCantidades({ items: [null, { garment: 'X', sizes: [null, { cantidad: '' }] }] }), '')
-  assert.equal(resumenCantidades({ items: [{ sizes: [{ talla: 'M', cantidad: 4 }] }] }), '4 pzas')
+  assert.equal(resumenCantidades({}), null)
+  assert.equal(resumenCantidades({ items: [null, { garment: 'X', sizes: [null, { cantidad: '' }] }] }), null)
+  assert.equal(resumenCantidades({ items: [{ sizes: [{ talla: 'M', cantidad: 4 }] }] }).porPrenda[0].nombre, 'Prenda')
 })

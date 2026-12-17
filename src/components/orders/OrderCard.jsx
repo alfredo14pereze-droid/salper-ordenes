@@ -112,7 +112,7 @@ export default function OrderCard({ order, orderType, onUpdated }) {
         {codigoFrisa && order.folio_externo && <p className="order-card__prendas">Folio externo: <b>{order.folio_externo}</b></p>}
         {secuenciaFrisa && <p className="order-card__prendas">{secuenciaFrisa}</p>}
         {prendas && <p className="order-card__prendas">{prendas}</p>}
-        {cantidades && <p className="order-card__prendas">Cantidad: <b>{cantidades}</b></p>}
+        <CantidadesOrden cantidades={cantidades} />
         {needsReconfirm && <p className="order-card__reconfirm-notice">✎ Se modificó después de confirmarse</p>}
         {nota && <p className="order-card__nota-notice">✎ Nota: {nota}</p>}
         <div className="order-card__meta">
@@ -150,7 +150,7 @@ export default function OrderCard({ order, orderType, onUpdated }) {
           {codigoFrisa && <span className="order-card__compact-prendas">{codigoFrisa} · {secuenciaFrisa}</span>}
           {codigoFrisa && order.folio_externo && <span className="order-card__compact-prendas">Folio externo: {order.folio_externo}</span>}
           {prendas && <span className="order-card__compact-prendas">{prendas}</span>}
-          {cantidades && <span className="order-card__compact-prendas">Cantidad: {cantidades}</span>}
+          <CantidadesOrden cantidades={cantidades} compacta />
         </div>
         {order.cancelled_at ? <span className="badge badge--danger">Cancelada</span> : <StatusBadge status={order.status} />}
       </div>
@@ -158,5 +158,29 @@ export default function OrderCard({ order, orderType, onUpdated }) {
       {/* Lista para entregar: confirmar la entrega sin abrir la orden. */}
       <EntregaRapida order={order} onEntregada={onUpdated} variante="tarjeta" />
     </article>
+  )
+}
+
+// V232 — cantidades de la tarjeta: un renglón por prenda con el nombre a la
+// izquierda (se corta con "…" si es largo) y el número a la derecha, que
+// nunca se corta. Con varias prendas, un renglón final de Total.
+function CantidadesOrden({ cantidades, compacta = false }) {
+  if (!cantidades) return null
+  const { total, porPrenda } = cantidades
+  const varias = porPrenda.length > 1
+  return (
+    <div className={`order-card__cantidades${compacta ? ' order-card__cantidades--compacta' : ''}`}>
+      {varias &&
+        porPrenda.map((p) => (
+          <div key={p.nombre} className="order-card__cantidad">
+            <span className="order-card__cantidad-nombre">{p.nombre}</span>
+            <span className="order-card__cantidad-num">{p.piezas}</span>
+          </div>
+        ))}
+      <div className="order-card__cantidad order-card__cantidad--total">
+        <span className="order-card__cantidad-nombre">Total</span>
+        <span className="order-card__cantidad-num">{total} pzas</span>
+      </div>
+    </div>
   )
 }
