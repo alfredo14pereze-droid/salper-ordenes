@@ -16,10 +16,11 @@ export function resumenPrendas(order) {
 }
 
 // V231 — cantidades totales para la tarjeta del Dashboard (sin desglose por
-// talla, pedido del usuario): "50 pzas" si es una sola prenda, o
-// "Playera 30 · Short 20 · Total 50 pzas" si hay varias. Agrupa por nombre
-// de prenda (sin distinguir mayúsculas), en el orden en que se capturaron.
-// Tolerante a tallas/cantidades vacías o raras (V59). '' si no hay piezas.
+// talla, pedido del usuario). Agrupa por nombre de prenda (sin distinguir
+// mayúsculas), en el orden en que se capturaron. Tolerante a tallas/cantidades
+// vacías o raras (V59). V232: regresa datos (no texto) para que la tarjeta pinte
+// cada número aparte del nombre y un nombre largo nunca tape la cantidad.
+// null si no hay piezas.
 export function resumenCantidades(order) {
   const items = Array.isArray(order?.items) ? order.items : []
   const grupos = new Map()
@@ -35,8 +36,6 @@ export function resumenCantidades(order) {
     if (g) g.piezas += piezas
     else grupos.set(clave, { nombre, piezas })
   }
-  if (total === 0) return ''
-  if (grupos.size <= 1) return `${total} pzas`
-  const partes = [...grupos.values()].map((g) => `${g.nombre} ${g.piezas}`)
-  return `${partes.join(' · ')} · Total ${total} pzas`
+  if (total === 0) return null
+  return { total, porPrenda: [...grupos.values()] }
 }

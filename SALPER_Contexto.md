@@ -9250,3 +9250,11 @@ Reemplaza el Google Sheet «Caja Chica Salper». Ruta `/app/caja-chica`, solo `a
 - **Filtros persistentes**: los filtros del Dashboard (tipo, estado, búsqueda) se
   guardan en `sessionStorage` (`salper.dashboard.filtros`), así que abrir una orden y
   regresar ya no los borra. Duran lo que la pestaña; "Limpiar filtros" los quita.
+
+### V232 — Dashboard: la cantidad nunca queda tapada por un nombre largo (2026-12-17, solo frontend)
+- En V231 la cantidad iba en una sola línea de texto con recorte a 2 renglones: con nombres
+  largos ("FILIPINA FEMENIL (SIN BOLSAS) 97 · PANTALON…") se perdían los números y el total.
+- Ahora es un renglón por prenda: nombre a la izquierda (se corta con "…") y número a la
+  derecha (nunca se corta), más un renglón **Total N pzas**. Con una sola prenda, solo el Total.
+- `resumenCantidades` regresa `{ total, porPrenda }`; componente `CantidadesOrden` en
+  `OrderCard.jsx`; estilos `.order-card__cantidad*` en `index.css`.
