@@ -3,7 +3,7 @@ import StatusBadge from './StatusBadge'
 import TypeBadge from './TypeBadge'
 import { formatDate, daysUntil } from '../../utils/dates'
 import { isCompleted } from '../../utils/status'
-import { resumenPrendas } from '../../utils/prendas'
+import { resumenPrendas, resumenCantidades } from '../../utils/prendas'
 import { useAuth } from '../../contexts/AuthContext'
 import { canConfirmOrderChanges } from '../../utils/permissions'
 import { codigoProductoFrisa, etiquetaSecuencia, secuenciaDeOrden } from '../../utils/frisa'
@@ -26,6 +26,8 @@ export default function OrderCard({ order, orderType, onUpdated }) {
   const days = daysUntil(order.requested_delivery_date)
   const completed = isCompleted(order.status)
   const prendas = resumenPrendas(order)
+  // V231 — cantidades totales (sin desglose por talla).
+  const cantidades = resumenCantidades(order)
   // V159 — si alguna línea es "venta de mostrador", etiqueta en la tarjeta.
   const lineasMostrador = useLineasMostrador(order.id)
   const conMostrador = !!lineasMostrador && lineasMostrador.size > 0
@@ -110,6 +112,7 @@ export default function OrderCard({ order, orderType, onUpdated }) {
         {codigoFrisa && order.folio_externo && <p className="order-card__prendas">Folio externo: <b>{order.folio_externo}</b></p>}
         {secuenciaFrisa && <p className="order-card__prendas">{secuenciaFrisa}</p>}
         {prendas && <p className="order-card__prendas">{prendas}</p>}
+        {cantidades && <p className="order-card__prendas">Cantidad: <b>{cantidades}</b></p>}
         {needsReconfirm && <p className="order-card__reconfirm-notice">✎ Se modificó después de confirmarse</p>}
         {nota && <p className="order-card__nota-notice">✎ Nota: {nota}</p>}
         <div className="order-card__meta">
@@ -147,6 +150,7 @@ export default function OrderCard({ order, orderType, onUpdated }) {
           {codigoFrisa && <span className="order-card__compact-prendas">{codigoFrisa} · {secuenciaFrisa}</span>}
           {codigoFrisa && order.folio_externo && <span className="order-card__compact-prendas">Folio externo: {order.folio_externo}</span>}
           {prendas && <span className="order-card__compact-prendas">{prendas}</span>}
+          {cantidades && <span className="order-card__compact-prendas">Cantidad: {cantidades}</span>}
         </div>
         {order.cancelled_at ? <span className="badge badge--danger">Cancelada</span> : <StatusBadge status={order.status} />}
       </div>

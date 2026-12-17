@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { coincideBusquedaOrden } from '../utils/ordenesBusqueda'
 import { useOrders } from '../hooks/useOrders'
@@ -20,6 +20,24 @@ import MisKpis from '../components/kpis/MisKpis'
 import AyudaModulo from '../components/common/AyudaModulo'
 
 const emptyFilters = { types: [], statuses: [], search: '' }
+
+// V231 — los filtros sobreviven a abrir una orden y regresar (antes el
+// Dashboard se desmontaba y volvían a cero). Se guardan en sessionStorage:
+// duran lo que dure la pestaña, no se quedan pegados para siempre.
+const FILTROS_KEY = 'salper.dashboard.filtros'
+function leerFiltrosGuardados() {
+  try {
+    const f = JSON.parse(sessionStorage.getItem(FILTROS_KEY) || 'null')
+    if (!f || typeof f !== 'object') return emptyFilters
+    return {
+      types: Array.isArray(f.types) ? f.types.filter((v) => typeof v === 'string') : [],
+      statuses: Array.isArray(f.statuses) ? f.statuses.filter((v) => typeof v === 'string') : [],
+      search: typeof f.search === 'string' ? f.search : '',
+    }
+  } catch {
+    return emptyFilters
+  }
+}
 
 // Grupos de filtro para el Dashboard: sin "Completado" — esas órdenes ya
 // no viven aquí, viven en /pasadas (ver PastOrdersPage.jsx). Filtrar por
@@ -58,7 +76,14 @@ function DashboardContent() {
   const { role } = useAuth()
   const { orders, loading, error, refresh } = useOrders()
   const { typesByKey, orderTypes } = useOrderTypes()
-  const [filters, setFilters] = useState(emptyFilters)
+  const [filters, setFilters] = useState(leerFiltrosGuardados)
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(FILTROS_KEY, JSON.stringify(filters))
+    } catch {
+      // sin sessionStorage (modo privado raro): solo no se recuerda.
+    }
+  }, [filters])
   // Mismo criterio de visibilidad que tenían estos 2 links cuando vivían
   // en el nav principal (ver AppLayout.jsx): fábrica no ve "Órdenes
   // pasadas", 'tienda' no ve ninguno de los dos.
