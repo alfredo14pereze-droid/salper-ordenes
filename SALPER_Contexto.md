@@ -9258,3 +9258,5 @@ Reemplaza el Google Sheet «Caja Chica Salper». Ruta `/app/caja-chica`, solo `a
   derecha (nunca se corta), más un renglón **Total N pzas**. Con una sola prenda, solo el Total.
 - `resumenCantidades` regresa `{ total, porPrenda }`; componente `CantidadesOrden` en
   `OrderCard.jsx`; estilos `.order-card__cantidad*` en `index.css`.
+
+- 2026-12-19: la fecha de la captura de Caja Chica empieza en hoy, se puede cambiar y regresa a hoy al guardar (ya no se recuerda en sessionStorage). Manual: `supabase/datos_2026-12-19_manual_caja_fecha_hoy.sql`.

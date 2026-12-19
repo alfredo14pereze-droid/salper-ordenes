@@ -22,7 +22,7 @@ titulo: Caja Chica
 ### Cómo capturar un movimiento
 
 1. En el menú, entra a **Caja Chica**.
-2. Revisa la **Fecha**. Se queda la última que usaste, para capturar varios del mismo día.
+2. La **Fecha** ya dice hoy. Si el movimiento es de otro día, cámbiala; al guardar regresa a hoy.
 3. Escribe el **Beneficiario / concepto** y dale Enter.
 4. Escribe el **Monto**. Si es depósito, oprime **+**; para regresar a cargo, oprime **−**.
 5. Dale Enter otra vez. Se guarda y regresas al concepto para capturar el siguiente.

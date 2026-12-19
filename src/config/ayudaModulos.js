@@ -244,7 +244,8 @@ export const AYUDA_MODULOS = [
     queEs: 'El libro del efectivo: cada salida (cargo) y entrada (depósito) con su saldo corrido, y el conteo de billetes.',
     paraQueSirve: 'Saber cuánto efectivo debe haber y en qué se fue, sin llevar el Google Sheet.',
     pasos: [
-      'Escribe el concepto, Enter, el monto y Enter otra vez: se guarda y regresas al concepto con la misma fecha.',
+      'Escribe el concepto, Enter, el monto y Enter otra vez: se guarda y regresas al concepto.',
+      'La fecha siempre empieza en hoy. Si el movimiento es de otro día, cámbiala; al guardar regresa a hoy.',
       'Escoge Cargo (salida) o Depósito (entrada). En Monto, la tecla + cambia a depósito y − a cargo.',
       'Arriba ves el saldo disponible y los totales de lo que tengas filtrado.',
       'Dale Editar a un renglón para corregirlo o eliminarlo: los saldos siguientes se recalculan solos.',

@@ -4,18 +4,16 @@ import { errorFecha } from '../../utils/fechasValidas'
 import { leerMonto } from '../../utils/cajaChica'
 import TipoMovimiento from './TipoMovimiento'
 
-const CLAVE_FECHA = 'salper:caja:fecha'
 const hoy = () => format(new Date(), 'yyyy-MM-dd')
-function fechaRecordada() {
-  try { return sessionStorage.getItem(CLAVE_FECHA) || hoy() } catch { return hoy() }
-}
 
 // Captura en una fila, sin mouse: Concepto → Enter → Monto → Enter guarda y
-// regresa al concepto con la misma fecha. En Monto, "+" cambia a depósito y
+// regresa al concepto. La fecha siempre arranca en hoy: se puede cambiar para
+// un movimiento, y después de guardarlo regresa a hoy. En Monto, "+" cambia a depósito y
 // "-" a cargo. No espera a la base: la página guarda en orden (onGuardar).
 // `borrador` = { fecha, concepto, tipo, monto } llena los campos sin guardar.
 export default function CapturaRapida({ conceptos, borrador, onGuardar }) {
-  const [fecha, setFecha] = useState(fechaRecordada)
+  const [fecha, setFecha] = useState(hoy)
+  const cambiada = useRef(false) // la escribió la persona: no se toca hasta guardar
   const [concepto, setConcepto] = useState('')
   const [tipo, setTipo] = useState('cargo')
   const [monto, setMonto] = useState('')
@@ -23,6 +21,17 @@ export default function CapturaRapida({ conceptos, borrador, onGuardar }) {
   const refFecha = useRef(null)
   const refConcepto = useRef(null)
   const refMonto = useRef(null)
+
+  // Si la página quedó abierta de un día para otro, al volver ya dice hoy.
+  useEffect(() => {
+    const alDia = () => { if (!cambiada.current && document.visibilityState === 'visible') setFecha(hoy()) }
+    window.addEventListener('focus', alDia)
+    document.addEventListener('visibilitychange', alDia)
+    return () => {
+      window.removeEventListener('focus', alDia)
+      document.removeEventListener('visibilitychange', alDia)
+    }
+  }, [])
 
   useEffect(() => {
     if (!borrador) return
@@ -50,7 +59,8 @@ export default function CapturaRapida({ conceptos, borrador, onGuardar }) {
     if (malaFecha) return falta(refFecha, malaFecha)
 
     onGuardar({ fecha, concepto: concepto.trim(), tipo, monto: n })
-    try { sessionStorage.setItem(CLAVE_FECHA, fecha) } catch { /* sin almacenamiento: queda en pantalla */ }
+    cambiada.current = false
+    setFecha(hoy())
     setConcepto('')
     setMonto('')
     setTipo('cargo')
@@ -69,7 +79,7 @@ export default function CapturaRapida({ conceptos, borrador, onGuardar }) {
     <form className="card caja-captura" onSubmit={guardar} noValidate aria-label="Captura rápida">
       <label className="caja-campo caja-captura__fecha">
         <span>Fecha</span>
-        <input ref={refFecha} type="date" className="input" value={fecha} onChange={(e) => setFecha(e.target.value)} />
+        <input ref={refFecha} type="date" className="input" value={fecha} onChange={(e) => { cambiada.current = true; setFecha(e.target.value) }} />
       </label>
       <label className="caja-campo caja-captura__concepto">
         <span>Beneficiario / concepto</span>
