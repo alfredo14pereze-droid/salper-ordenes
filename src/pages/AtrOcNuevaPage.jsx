@@ -9,7 +9,7 @@ import { recognizeDocument } from '../services/documentOcrService'
 import {
   crearProductoAtr, fetchAtrOcAlias, fetchAtrOcLista, fetchAtrProductos, guardarAtrOc, subirPdfOcAtr,
 } from '../services/atrService'
-import { TALLAS_ATR, leerBata, ordenTalla } from '../utils/atrCarga'
+import { TALLA_UNICA, TALLAS_ATR, leerBata, ordenTalla, tallaUnicaDe } from '../utils/atrCarga'
 import { ESTADOS_OC, ocRepetida, problemaRenglon, renglonesDesdePdf, repetidos } from '../utils/atrOc'
 import '../components/atr/atr.css'
 
@@ -93,11 +93,11 @@ function AtrOcNueva() {
     const nuevos = renglonesDesdePdf(d.articulos, productos, al.data || {}).map((r) => renglon(r))
     setRenglones(nuevos)
     const sin = nuevos.filter((r) => !r.producto_id).length
-    setAviso(d.warning || `Se leyeron ${nuevos.length} renglones${sin ? `; ${sin} sin bata (en rojo): asígnalas o dalas de alta` : ''}. Revisa todo contra el PDF antes de guardar.`)
+    setAviso(d.warning || `Se leyeron ${nuevos.length} renglones${sin ? `; ${sin} sin producto (en rojo): asígnalos o dalos de alta` : ''}. Revisa todo contra el PDF antes de guardar.`)
   }
 
   const setR = (key, campo, valor) =>
-    setRenglones((rs) => rs.map((r) => (r.key === key ? { ...r, [campo]: valor, ...(campo === 'producto_id' ? { como: null } : {}) } : r)))
+    setRenglones((rs) => rs.map((r) => (r.key === key ? { ...r, [campo]: valor, ...(campo === 'producto_id' ? { como: null, talla: tallaUnicaDe(porId[valor]) || (r.talla === TALLA_UNICA ? '' : r.talla) } : {}) } : r)))
   const quitar = (key) => setRenglones((rs) => rs.filter((r) => r.key !== key))
 
   function abrirAlta(r) {
@@ -192,8 +192,8 @@ function AtrOcNueva() {
               <div key={r.key} className={'atr-bloque atr-oc-renglon' + (problemas[i] ? ' atr-oc-renglon--rojo' : '')}>
                 {r.texto_pdf && <div className="atr-muted atr-oc-pdf-txt">PDF: {r.texto_pdf}{r.talla_pdf ? ` · talla ${r.talla_pdf}` : ''}</div>}
                 <div className="atr-oc-renglon__campos">
-                  <select className="input" value={r.producto_id} onChange={(e) => setR(r.key, 'producto_id', e.target.value)} aria-label="Bata">
-                    <option value="">Elige la bata…</option>
+                  <select className="input" value={r.producto_id} onChange={(e) => setR(r.key, 'producto_id', e.target.value)} aria-label="Producto">
+                    <option value="">Elige el producto…</option>
                     {productos.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
                   </select>
                   <select className="input" value={r.talla} onChange={(e) => setR(r.key, 'talla', e.target.value)} aria-label="Talla">
@@ -207,9 +207,9 @@ function AtrOcNueva() {
                   <button type="button" className="atr-quitar" onClick={() => quitar(r.key)} aria-label="Quitar renglón">×</button>
                 </div>
                 {r.como === 'aprendido' && <span className="atr-ok">✓ como la vez pasada</span>}
-                {r.como === 'descripcion' && <span className="atr-muted">Leída de la descripción (color, talla y bolsa): revísala</span>}
+                {r.como === 'descripcion' && <span className="atr-muted">Leído de la descripción: revísalo</span>}
                 {problemas[i] && <span className="atr-negativo">{problemas[i]}</span>}
-                {reps.has(`${r.producto_id}|${r.talla}`) && <span className="atr-muted">Bata y talla repetidas: se sumarán en una línea.</span>}
+                {reps.has(`${r.producto_id}|${r.talla}`) && <span className="atr-muted">Producto y talla repetidos: se sumarán en una línea.</span>}
                 {!r.producto_id && canCargarAtr(role) && alta?.key !== r.key && (
                   <button type="button" className="btn btn--ghost btn--small atr-oc-alta-btn" onClick={() => abrirAlta(r)}>Dar de alta bata nueva</button>
                 )}
@@ -235,12 +235,12 @@ function AtrOcNueva() {
           </label>
 
           <p className="atr-conteo">
-            {renglones.length} renglones · <strong>{totalPzas.toLocaleString('es-MX')} batas</strong>
+            {renglones.length} renglones · <strong>{totalPzas.toLocaleString('es-MX')} piezas</strong>
             {conProblema > 0 && <span className="atr-negativo"> · {conProblema} en rojo</span>}
           </p>
           <label className="atr-check atr-oc-revisado">
             <input type="checkbox" checked={revisado} onChange={(e) => setRevisado(e.target.checked)} />
-            Revisé cada renglón contra el PDF (bata, talla y cantidad)
+            Revisé cada renglón contra el PDF (producto, talla y cantidad)
           </label>
           {error && <p className="form-error">{error}</p>}
           <div className="atr-pie">

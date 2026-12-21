@@ -689,18 +689,18 @@ export const AYUDA_MODULOS = [
   },
   {
     id: 'atr',
-    titulo: 'Inventario ATR',
-    queEs: 'Todo lo de ATR: inventario de batas, sus órdenes de compra, el surtido y qué nos falta producir.',
+    titulo: 'ATR',
+    queEs: 'Todo lo de ATR: inventario de batas y mandiles, sus órdenes de compra, el surtido y qué nos falta producir.',
     paraQueSirve: 'Surtir las OC de ATR con lo que hay y mandar a producir solo lo que falta.',
     pasos: [
       'En "Órdenes de compra" dale "+ Nueva OC", sube el PDF, revisa los renglones en rojo y guarda.',
-      'En "Qué nos falta" ves por bata y talla lo pendiente, la existencia, lo que está en taller y el faltante.',
+      'En "Qué nos falta" ves por producto y talla lo pendiente, la existencia, lo que está en taller y el faltante.',
       'Dale "Crear orden de taller" para producir lo que falta (va sin precio, cliente ATR). Las cantidades son sugerencia: cámbialas, ponlas en 0 o agrega batas.',
       'Terminado abre la OC y da "Surtir": las batas quedan apartadas y sale la hoja de surtido en PDF.',
       'Al terminar una orden de ATR, Terminado la sube en "Por subir" → "Subir a bodega": ahí entra al inventario.',
       'Contabilidad, en "Por facturar", captura la factura y confirma: ahí se descuentan del inventario.',
       'En "Revisión Microsip" sube el reporte de existencias de Microsip para ver si cuadra.',
-      'En Inventario cada bata sale con su color y "● Con bolsa" u "○ Sin bolsa"; las tallas son columnas. Filtra por con/sin bolsa y elige el color en la lista.',
+      'En Inventario cada bata sale con su color y "● Con bolsa" u "○ Sin bolsa"; las tallas son columnas. Filtra por con/sin bolsa y elige el color en la lista. El mandil sale al final, en la columna UNITALLA.',
       'Toca un número del inventario para ver su historial.',
     ],
     tips: [

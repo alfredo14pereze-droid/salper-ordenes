@@ -26,6 +26,21 @@ export function normalizarTalla(t) {
   return n.toUpperCase()
 }
 
+// Mandil con logotipo ATR (2026-12-21): no lleva color, bolsa ni talla. Se
+// reconoce por la palabra "mandil"; si algún día hay varios, que lo elija una
+// persona. TALLA_UNICA va en mayúsculas porque así la deja atr_talla en la base.
+export const TALLA_UNICA = 'UNITALLA'
+export const esMandil = (texto) => /^\s*mandil/.test(normalizar(texto))
+export function mandilDelCatalogo(texto, productos) {
+  if (!esMandil(texto)) return null
+  const mandiles = (productos || []).filter((p) => esMandil(p.nombre))
+  const exacto = mandiles.find((p) => normalizar(p.nombre) === normalizar(texto))
+  return exacto || (mandiles.length === 1 ? mandiles[0] : null)
+}
+
+// Talla de un producto que solo tiene una (el mandil); '' si tiene varias.
+export const tallaUnicaDe = (p) => (p?.tallas?.length === 1 ? p.tallas[0] : '')
+
 export function ordenTalla(t) {
   const i = TALLAS_ATR.indexOf(t)
   return i < 0 ? 100 : i
@@ -91,6 +106,7 @@ export function emparejar(producto, color, productos) {
   const exacto = normalizar(`${producto} ${color}`)
   const directo = productos.find((p) => normalizar(p.nombre) === exacto || normalizar(p.nombre) === normalizar(producto))
   if (directo && (!color || normalizar(directo.color) === normalizar(color))) return directo
+  if (esMandil(producto)) return mandilDelCatalogo(producto, productos)
   const { bolsa, color: c } = leerDescripcionAtr(`${producto} ${color}`)
   const col = colorDelCatalogo(c, productos)
   if (bolsa === null || !col) return null
@@ -104,7 +120,8 @@ export function armarRenglones(filas, cols, productos) {
   return filas.slice(1).map((f, i) => {
     const producto = String(f[cols.producto] ?? '').trim()
     const color = cols.color >= 0 ? String(f[cols.color] ?? '').trim() : ''
-    const talla = normalizarTalla(f[cols.talla])
+    const match = producto ? emparejar(producto, color, productos) : null
+    const talla = tallaUnicaDe(match) || normalizarTalla(f[cols.talla])
     const crudo = String(f[cols.cantidad] ?? '').trim()
     const cantidad = /^\d+$/.test(crudo) ? Number(crudo) : typeof f[cols.cantidad] === 'number' ? f[cols.cantidad] : NaN
     let error = null
@@ -118,7 +135,7 @@ export function armarRenglones(filas, cols, productos) {
       talla,
       cantidad: Number.isInteger(cantidad) ? cantidad : null,
       error,
-      match: error ? null : emparejar(producto, color, productos),
+      match: error ? null : match,
     }
   })
 }

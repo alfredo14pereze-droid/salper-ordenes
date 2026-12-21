@@ -66,16 +66,16 @@ export function AtrHojaSurtidoPdf({ oc, surtido, resumen, fmt }) {
             {resumen && (
               <View style={s.field}>
                 <Text style={s.label}>Avance actual de la OC</Text>
-                <Text style={s.value}>{n(resumen.surtido)} de {n(resumen.pedido)} batas{resumen.surtido >= resumen.pedido ? ' · completa' : ` · faltan ${n(resumen.pedido - resumen.surtido)}`}</Text>
+                <Text style={s.value}>{n(resumen.surtido)} de {n(resumen.pedido)} piezas{resumen.surtido >= resumen.pedido ? ' · completa' : ` · faltan ${n(resumen.pedido - resumen.surtido)}`}</Text>
               </View>
             )}
           </View>
           {surtido.nota ? <Text style={{ fontSize: 9, marginTop: 2 }}>Nota: {surtido.nota}</Text> : null}
         </View>
 
-        <Text style={s.sectionTitle}>Batas surtidas</Text>
+        <Text style={s.sectionTitle}>Piezas surtidas</Text>
         <View style={s.thead}>
-          <Text style={[s.th, s.cBata]}>Bata</Text>
+          <Text style={[s.th, s.cBata]}>Producto</Text>
           <Text style={[s.th, s.cTalla]}>Talla</Text>
           <Text style={[s.th, s.cNum]}>Cantidad</Text>
         </View>
@@ -86,7 +86,7 @@ export function AtrHojaSurtidoPdf({ oc, surtido, resumen, fmt }) {
             <Text style={[s.td, s.cNumB]}>{n(l.cantidad)}</Text>
           </View>
         ))}
-        <View style={s.total}><Text style={s.totalTxt}>Total: {n(surtido.piezas)} batas</Text></View>
+        <View style={s.total}><Text style={s.totalTxt}>Total: {n(surtido.piezas)} piezas</Text></View>
 
         <View style={s.firmas}>
           <Text style={s.firma}>Surtió</Text>
@@ -122,7 +122,7 @@ export function AtrFaltantesPdf({ filas, generado }) {
           <Text style={s.totalTxt}>Faltan {n(tot.faltante)}</Text>
         </View>
         <View style={s.thead} fixed>
-          <Text style={[s.th, s.cBata]}>Bata</Text>
+          <Text style={[s.th, s.cBata]}>Producto</Text>
           <Text style={[s.th, s.cTalla]}>Talla</Text>
           <Text style={[s.th, s.cNum]}>Pendiente</Text>
           <Text style={[s.th, s.cNum]}>Existencia</Text>

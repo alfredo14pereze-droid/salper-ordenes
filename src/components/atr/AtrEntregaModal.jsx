@@ -54,7 +54,7 @@ export default function AtrEntregaModal({ productos, existencias, onClose, onLis
       <label className="atr-campo">
         <span className="field-label">Agregar producto</span>
         <select className="input" value="" onChange={(e) => e.target.value && setElegidos((x) => [...x, e.target.value])}>
-          <option value="">Elige una bata…</option>
+          <option value="">Elige un producto…</option>
           {disponibles.map((p) => (
             <option key={p.id} value={p.id}>{p.nombre}</option>
           ))}

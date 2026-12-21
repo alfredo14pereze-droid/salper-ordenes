@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import Modal from '../talleros/Modal'
 import { registrarAjusteAtr } from '../../services/atrService'
+import { tallaUnicaDe } from '../../utils/atrCarga'
 import { existenciaDe, tallasDe } from './AtrEntregaModal'
 
 // Ajuste (+ o −) con nota obligatoria. inicial: {} o una fila de existencias.
@@ -37,7 +38,7 @@ export default function AtrAjusteModal({ productos, existencias, inicial, onClos
         <div className="form-row">
           <label>
             <span className="field-label">Producto</span>
-            <select className="input" value={productoId} onChange={(e) => { setProductoId(e.target.value); setTalla('') }}>
+            <select className="input" value={productoId} onChange={(e) => { setProductoId(e.target.value); setTalla(tallaUnicaDe(productos.find((p) => p.id === e.target.value))) }}>
               <option value="">Elige…</option>
               {productos.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
             </select>

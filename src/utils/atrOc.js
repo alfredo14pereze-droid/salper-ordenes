@@ -2,7 +2,7 @@
 // renglón leído del PDF, ordenar la lista, % surtido, urgencia de la fecha
 // de entrega). Sin dependencias de React ni de Supabase; pruebas en
 // atrOc.test.js.
-import { colorDelCatalogo, leerDescripcionAtr, normalizar, normalizarTalla, ordenTalla } from './atrCarga.js'
+import { colorDelCatalogo, esMandil, leerDescripcionAtr, mandilDelCatalogo, normalizar, normalizarTalla, ordenTalla, tallaUnicaDe } from './atrCarga.js'
 
 export { colorDelCatalogo, leerDescripcionAtr }
 
@@ -28,6 +28,10 @@ export function sugerirBata(texto, productos, alias = {}) {
   if (!t) return { producto_id: '', como: null, talla: '' }
   const aprendido = alias[t]
   if (aprendido && productos.some((p) => p.id === aprendido)) return { producto_id: aprendido, como: 'aprendido', talla: leido.talla }
+  if (esMandil(texto)) {
+    const m = mandilDelCatalogo(texto, productos)
+    return { producto_id: m?.id || '', como: m ? 'descripcion' : null, talla: tallaUnicaDe(m) }
+  }
   const color = colorDelCatalogo(leido.color, productos)
   if (color) {
     const delColor = productos.filter((p) => normalizar(p.color) === color)
@@ -42,10 +46,11 @@ export function sugerirBata(texto, productos, alias = {}) {
 export function renglonesDesdePdf(articulos, productos, alias) {
   return (articulos || []).map((a) => {
     const s = sugerirBata(a.nombre, productos, alias)
+    const unica = tallaUnicaDe((productos || []).find((p) => p.id === s.producto_id))
     return {
       texto_pdf: a.nombre || '',
       talla_pdf: a.talla || '',
-      talla: a.talla ? normalizarTalla(a.talla) : s.talla,
+      talla: unica || (a.talla ? normalizarTalla(a.talla) : s.talla),
       cantidad: a.cantidad ? String(a.cantidad) : '',
       producto_id: s.producto_id,
       como: s.como,
@@ -55,9 +60,9 @@ export function renglonesDesdePdf(articulos, productos, alias) {
 
 // Problemas de un renglón antes de guardar (null = está bien).
 export function problemaRenglon(r, tallasValidas) {
-  if (!r.producto_id) return 'Sin bata: asígnala o dala de alta'
+  if (!r.producto_id) return 'Sin producto: asígnalo o dalo de alta'
   if (!r.talla) return 'Sin talla'
-  if (tallasValidas && !tallasValidas.includes(r.talla)) return `Talla ${r.talla} no existe en esta bata`
+  if (tallasValidas && !tallasValidas.includes(r.talla)) return `Talla ${r.talla} no existe en este producto`
   if (!/^\d+$/.test(String(r.cantidad)) || Number(r.cantidad) <= 0) return 'Cantidad inválida'
   return null
 }
@@ -145,7 +150,7 @@ export function nivelFaltante(f) {
 
 export const seccionFaltantes = (filas) => ({
   titulo: 'Qué nos falta',
-  columnas: ['Bata', 'Talla', 'Pendiente por surtir', 'Existencia', 'En taller', 'Faltante', 'Órdenes en taller'],
+  columnas: ['Producto', 'Talla', 'Pendiente por surtir', 'Existencia', 'En taller', 'Faltante', 'Órdenes en taller'],
   filas: filas.map((f) => [
     f.producto, f.talla, f.pendiente, f.existencia, f.en_taller, f.faltante,
     (f.en_taller_ordenes || []).map((o) => `${o.order_number || 's/folio'} (${o.cantidad})`).join(' / '),
@@ -236,7 +241,7 @@ export function itemsAtrParaGuardar(items, productosAtr) {
   const fuera = conPiezas.filter((it) => !ids.has(it.producto_id))
   if (fuera.length) {
     const nombres = fuera.map((it) => String(it.garment || '').trim() || 'prenda sin nombre').join(', ')
-    return { error: `En órdenes de ATR cada bata se elige del catálogo de ATR (revisa: ${nombres}).` }
+    return { error: `En órdenes de ATR cada prenda se elige del catálogo de ATR (revisa: ${nombres}).` }
   }
   return { items: conPiezas }
 }

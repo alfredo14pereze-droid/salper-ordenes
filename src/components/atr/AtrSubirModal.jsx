@@ -28,7 +28,7 @@ export default function AtrSubirModal({ orden, onClose, onListo }) {
     const { error: err } = await subirAtrOrden(orden.order_id, lineas, notas)
     setTrabajando(false)
     if (err) return setError(err.message)
-    onListo(`Se subieron ${n(total)} batas de ${orden.order_number} a la bodega: ya están en el inventario de ATR.`)
+    onListo(`Se subieron ${n(total)} piezas de ${orden.order_number} a la bodega: ya están en el inventario de ATR.`)
   }
 
   return (
@@ -43,7 +43,7 @@ export default function AtrSubirModal({ orden, onClose, onListo }) {
         <div className="atr-tabla-wrap">
           <table className="simple-table atr-tabla">
             <thead>
-              <tr><th>Bata</th><th>Talla</th><th className="atr-num">Pedidas</th><th className="atr-num">Surtidas</th><th className="atr-num">Suben</th></tr>
+              <tr><th>Producto</th><th>Talla</th><th className="atr-num">Pedidas</th><th className="atr-num">Surtidas</th><th className="atr-num">Suben</th></tr>
             </thead>
             <tbody>
               {orden.lineas.map((l) => (
@@ -69,7 +69,7 @@ export default function AtrSubirModal({ orden, onClose, onListo }) {
         {error && <p className="form-error">{error}</p>}
         <div className="atr-acciones">
           <button type="submit" className="btn btn--primary" disabled={trabajando || total <= 0 || invalida}>
-            {trabajando ? 'Guardando…' : `Confirmar: subir ${n(total)} batas`}
+            {trabajando ? 'Guardando…' : `Confirmar: subir ${n(total)} piezas`}
           </button>
           <button type="button" className="btn btn--ghost" onClick={onClose}>Cancelar</button>
         </div>

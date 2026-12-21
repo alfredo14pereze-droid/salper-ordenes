@@ -11,7 +11,7 @@ import AtrBata from './AtrBata'
 
 // V215 — Órdenes de compra de ATR, con el mismo formato que las órdenes de
 // surtido de Frisa: arriba el resumen (cuántas se pueden surtir y cuántas
-// piezas faltan, por bata y talla) y cada OC como tarjeta con su aviso en
+// piezas faltan, por producto y talla) y cada OC como tarjeta con su aviso en
 // verde "Se puede surtir", naranja "Alcanza, pero la ocupa OC…" o rojo
 // "Faltan piezas". El inventario se reparte de la que vence primero a la última.
 const FILTROS = [
@@ -90,22 +90,22 @@ export default function AtrOcLista({ puedeSubir }) {
       {verResumen && (
         <>
           <div className="stats-grid frisa-niveles__resumen">
-            <div className="stat-card"><span className="stat-card__label">Pendientes</span><span className="stat-card__value">{os.length}</span><span className="stat-card__hint">{pz(os)} batas</span></div>
-            <div className="stat-card frisa-niveles__tarjeta--ok"><span className="stat-card__label">Sí se pueden surtir</span><span className="stat-card__value">{si.length}</span><span className="stat-card__hint">{pz(si)} batas, todas juntas</span></div>
+            <div className="stat-card"><span className="stat-card__label">Pendientes</span><span className="stat-card__value">{os.length}</span><span className="stat-card__hint">{pz(os)} piezas</span></div>
+            <div className="stat-card frisa-niveles__tarjeta--ok"><span className="stat-card__label">Sí se pueden surtir</span><span className="stat-card__value">{si.length}</span><span className="stat-card__hint">{pz(si)} piezas, todas juntas</span></div>
             {compiten.length > 0 && (
-              <div className="stat-card frisa-niveles__tarjeta--pedir"><span className="stat-card__label">Alcanzan solas</span><span className="stat-card__value">{compiten.length}</span><span className="stat-card__hint">{pz(compiten)} batas · otra que vence antes ocupa las piezas</span></div>
+              <div className="stat-card frisa-niveles__tarjeta--pedir"><span className="stat-card__label">Alcanzan solas</span><span className="stat-card__value">{compiten.length}</span><span className="stat-card__hint">{pz(compiten)} piezas · otra que vence antes ocupa las piezas</span></div>
             )}
-            <div className="stat-card frisa-niveles__tarjeta--critico"><span className="stat-card__label">No se pueden surtir</span><span className="stat-card__value">{compiten.length + no.length}</span><span className="stat-card__hint">faltan {n(surt.piezasFaltantes)} batas en total</span></div>
+            <div className="stat-card frisa-niveles__tarjeta--critico"><span className="stat-card__label">No se pueden surtir</span><span className="stat-card__value">{compiten.length + no.length}</span><span className="stat-card__hint">faltan {n(surt.piezasFaltantes)} piezas en total</span></div>
           </div>
           <p className="atr-muted atr-oc-meta">
             El inventario se reparte por fecha de entrega, de la que vence primero a la última: cada OC toma lo que haya aunque no se complete, y la siguiente se queda con lo que sobra. Las {si.length} en verde se pueden surtir completas.
           </p>
           {faltan.length > 0 && (
             <section className="atr-oc-faltan">
-              <h3 className="atr-surtidos__titulo">Lo que falta por bata y talla (todas las OC pendientes)</h3>
+              <h3 className="atr-surtidos__titulo">Lo que falta por producto y talla (todas las OC pendientes)</h3>
               <div className="atr-tabla-wrap">
                 <table className="simple-table atr-tabla">
-                  <thead><tr><th>Bata</th><th>Talla</th><th className="atr-num">Piden</th><th className="atr-num">Hay</th><th className="atr-num">Falta</th></tr></thead>
+                  <thead><tr><th>Producto</th><th>Talla</th><th className="atr-num">Piden</th><th className="atr-num">Hay</th><th className="atr-num">Falta</th></tr></thead>
                   <tbody>
                     {faltan.map((x) => (
                       <tr key={x.producto_id + x.talla} className="frisa-niveles__fila--critico">
@@ -177,7 +177,7 @@ export default function AtrOcLista({ puedeSubir }) {
                 </span>
                 {o.notas && <span className="atr-muted">{o.notas}</span>}
                 <span className="atr-muted atr-oc-tarjeta-sub">
-                  {formatDate(o.fecha_oc)} · {n(o.surtido)} de {n(o.pedido)} batas surtidas ({pctSurtido(o)}%)
+                  {formatDate(o.fecha_oc)} · {n(o.surtido)} de {n(o.pedido)} piezas surtidas ({pctSurtido(o)}%)
                   {o.apartado > 0 && <> · <span className="atr-apartado">{n(o.apartado)} por facturar</span></>}
                   {o.fecha_entrega ? <> · Entrega {formatDate(o.fecha_entrega)}</> : null}
                   {esActiva(o) && <> · <span className={urg.nivel === 'overdue' ? 'frisa__falta' : urg.nivel === 'warning' ? 'atr-oc-urg--warning' : ''}>{urg.texto}</span></>}
@@ -186,7 +186,7 @@ export default function AtrOcLista({ puedeSubir }) {
                   <span className="frisa__falta">Falta: {u.faltantes.map((f) => `${f.producto} ${f.talla} (${n(f.falta)})`).join(', ')}</span>
                 )}
                 {u && !u.completa && u.alcanzan > 0 && (
-                  <span className="frisa-surtido__trae">Hay {n(u.alcanzan)} de {n(u.piezas)} batas para surtir parcial</span>
+                  <span className="frisa-surtido__trae">Hay {n(u.alcanzan)} de {n(u.piezas)} piezas para surtir parcial</span>
                 )}
                 {o.estado === 'cancelada' && <span className="atr-muted">Cancelada: {o.motivo_cancelacion}</span>}
               </button>

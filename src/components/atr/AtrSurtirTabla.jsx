@@ -68,7 +68,7 @@ export default function AtrSurtirTabla({ oc, lineas, puedeSurtir, onCambio, onSu
     const x = Number(v)
     if (v === '' || !Number.isInteger(x) || x < 0 || x > r.max) {
       setValores((a) => ({ ...a, [l.oc_linea_id]: String(r.apartando) }))
-      return setError(`${l.producto} ${l.talla}: escribe de 0 a ${n(r.max)} batas.`)
+      return setError(`${l.producto} ${l.talla}: escribe de 0 a ${n(r.max)} piezas.`)
     }
     if (x !== r.apartando) guardar(l, x, `${l.producto} ${l.talla}: ${n(x)} apartadas.`)
   }
@@ -82,13 +82,13 @@ export default function AtrSurtirTabla({ oc, lineas, puedeSurtir, onCambio, onSu
       const { error: e } = await apartarRenglonAtr(l.oc_linea_id, x)
       if (e) {
         setTrabajando(false)
-        if (piezas) return onCambio(`Se apartaron ${n(piezas)} batas; otra no se pudo: ${e.message}`)
+        if (piezas) return onCambio(`Se apartaron ${n(piezas)} piezas; otra no se pudo: ${e.message}`)
         return setError(e.message)
       }
       piezas += x - r.apartando
     }
     setTrabajando(false)
-    onCambio(`Se apartaron ${n(piezas)} batas con lo que había.`)
+    onCambio(`Se apartaron ${n(piezas)} piezas con lo que había.`)
   }
 
   async function terminar(e) {
@@ -105,7 +105,7 @@ export default function AtrSurtirTabla({ oc, lineas, puedeSurtir, onCambio, onSu
     if (err) return setError(err.message)
     setCerrar(false)
     setForm({ persona: '', otra: '', nota: '' })
-    onSurtido(data, `Se surtieron ${n(totalApartando)} batas: quedan apartadas por facturar.`)
+    onSurtido(data, `Se surtieron ${n(totalApartando)} piezas: quedan apartadas por facturar.`)
   }
 
   return (
@@ -116,7 +116,7 @@ export default function AtrSurtirTabla({ oc, lineas, puedeSurtir, onCambio, onSu
           <thead>
             <tr>
               {puedeSurtir && <th aria-label="Apartar todo">✓</th>}
-              <th>Bata</th><th className="atr-surtir__talla">Talla</th>
+              <th>Producto</th><th className="atr-surtir__talla">Talla</th>
               <th className="atr-num">Pide</th>
               <th className="atr-num">Ya<span className="atr-surtir__talla"> surtido</span></th>
               <th className="atr-num">Apartar</th>
@@ -168,7 +168,7 @@ export default function AtrSurtirTabla({ oc, lineas, puedeSurtir, onCambio, onSu
       </div>
 
       <p className="atr-muted atr-oc-meta">
-        {totalApartando === 0 ? 'Nada apartado todavía.' : <><strong>Apartando {n(totalApartando)} batas.</strong> Esas batas ya no se usan para otras OC.</>}
+        {totalApartando === 0 ? 'Nada apartado todavía.' : <><strong>Apartando {n(totalApartando)} piezas.</strong> Esas piezas ya no se usan para otras OC.</>}
         {puedeSurtir ? ' Escribe cuántas apartas de cada renglón (o palomea para apartarlo completo). Se puede surtir parcial y seguir surtiendo cuando salgan más.' : ''}
       </p>
 
@@ -178,7 +178,7 @@ export default function AtrSurtirTabla({ oc, lineas, puedeSurtir, onCambio, onSu
             <button type="button" className="btn btn--secondary" disabled={trabajando} onClick={apartarLoQueHay}>Apartar lo que hay</button>
           )}
           <button type="button" className="btn btn--primary" disabled={trabajando || totalApartando === 0} onClick={() => { setError(null); setCerrar(true) }}>
-            Surtir lo apartado ({n(totalApartando)} batas)
+            Surtir lo apartado ({n(totalApartando)} piezas)
           </button>
         </div>
       )}
@@ -204,10 +204,10 @@ export default function AtrSurtirTabla({ oc, lineas, puedeSurtir, onCambio, onSu
             <input className="input" value={form.nota} onChange={(e) => setForm({ ...form, nota: e.target.value })} />
           </label>
           <div className="atr-acciones">
-            <button type="submit" className="btn btn--primary" disabled={trabajando}>{trabajando ? 'Guardando…' : `Confirmar: surtir ${n(totalApartando)} batas`}</button>
+            <button type="submit" className="btn btn--primary" disabled={trabajando}>{trabajando ? 'Guardando…' : `Confirmar: surtir ${n(totalApartando)} piezas`}</button>
             <button type="button" className="btn btn--ghost" onClick={() => setCerrar(false)}>Cancelar</button>
           </div>
-          <p className="atr-muted">Sale la hoja de surtido. Las batas siguen apartadas hasta que contabilidad confirme la entrega con la factura.</p>
+          <p className="atr-muted">Sale la hoja de surtido. Las piezas siguen apartadas hasta que contabilidad confirme la entrega con la factura.</p>
         </form>
       )}
 

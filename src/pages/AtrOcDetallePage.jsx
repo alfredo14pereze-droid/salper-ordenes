@@ -148,12 +148,12 @@ function AtrOcDetalle() {
         const faltan = lineas.filter((l) => l.pendiente > disp(l))
         const hay = lineas.reduce((t, l) => t + Math.min(l.pendiente, disp(l)), 0)
         return faltan.length === 0 ? (
-          <p className="atr-oc-aviso atr-oc-aviso--ok"><span className="frisa-nivel frisa-nivel--verde">Se puede surtir</span> Hay inventario para surtir todo lo pendiente ({n(pend)} batas).</p>
+          <p className="atr-oc-aviso atr-oc-aviso--ok"><span className="frisa-nivel frisa-nivel--verde">Se puede surtir</span> Hay inventario para surtir todo lo pendiente ({n(pend)} piezas).</p>
         ) : (
           <p className="atr-oc-aviso atr-oc-aviso--falta">
             <span className="frisa-nivel frisa-nivel--rojo">Faltan piezas</span>{' '}
             Falta: {faltan.map((l) => `${l.producto} ${l.talla} (${n(l.pendiente - disp(l))})`).join(', ')}.
-            {hay > 0 ? ` Hay ${n(hay)} de ${n(pend)} batas para surtir parcial.` : ''}
+            {hay > 0 ? ` Hay ${n(hay)} de ${n(pend)} piezas para surtir parcial.` : ''}
           </p>
         )
       })()}
@@ -161,7 +161,7 @@ function AtrOcDetalle() {
         <p className="atr-oc-aviso atr-oc-aviso--falta">
           <span className="frisa-nivel frisa-nivel--naranja">Ojo</span>{' '}
           Sí alcanza para esta OC, pero {reparto.compiteCon.length ? `la OC ${reparto.compiteCon.join(', OC ')} vence antes y usa` : 'otra OC que vence antes usa'} las
-          mismas batas. Si surtes esta primero, a esa le van a faltar.
+          mismas piezas. Si surtes esta primero, a esa le van a faltar.
         </p>
       )}
       {oc.estado === 'cancelada' && (
@@ -178,7 +178,7 @@ function AtrOcDetalle() {
             <table className="simple-table atr-tabla">
               <thead>
                 <tr>
-                  <th>Bata</th><th>Talla</th>
+                  <th>Producto</th><th>Talla</th>
                   <th className="atr-num">Pedido</th><th className="atr-num">Entregado</th><th className="atr-num">Apartado</th>
                   <th className="atr-num">Pendiente</th><th className="atr-num">Disponible</th>
                 </tr>
@@ -221,7 +221,7 @@ function AtrOcDetalle() {
       {okMsg && <p className="atr-ok">{okMsg}</p>}
       <section className="atr-surtidos">
         <h3 className="atr-surtidos__titulo">Surtidos de esta OC</h3>
-        <p className="atr-muted atr-oc-meta">Al surtir, las batas quedan <strong>apartadas</strong>; se descuentan del inventario cuando contabilidad confirma la entrega con la factura.</p>
+        <p className="atr-muted atr-oc-meta">Al surtir, las piezas quedan <strong>apartadas</strong>; se descuentan del inventario cuando contabilidad confirma la entrega con la factura.</p>
         {surtidos.filter((g) => !g.borrador).length === 0 ? (
           <p className="atr-muted">Todavía no se ha surtido nada.</p>
         ) : (
@@ -231,7 +231,7 @@ function AtrOcDetalle() {
                 <div className="atr-surtido__cab">
                   <span>
                     <EstadoSurtido g={g} />{' '}
-                    <strong>{formatDateTime(g.fecha)}</strong> · {n(g.piezas)} batas · surtió {g.usuario || '—'}
+                    <strong>{formatDateTime(g.fecha)}</strong> · {n(g.piezas)} piezas · surtió {g.usuario || '—'}
                     {g.registradoPor && g.registradoPor !== g.usuario ? <span className="atr-muted"> (lo registró {g.registradoPor})</span> : null}
                   </span>
                   <span className="atr-acciones">
@@ -294,7 +294,7 @@ function CancelarOc({ oc, onClose, onListo }) {
       {oc.surtido > 0 && (
         <div className="atr-aviso">
           <span>
-            Esta OC ya tiene <strong>{n(oc.surtido)} batas surtidas</strong>. Cancelarla <strong>no</strong> las regresa al
+            Esta OC ya tiene <strong>{n(oc.surtido)} piezas surtidas</strong>. Cancelarla <strong>no</strong> las regresa al
             inventario. Si se deben regresar, deshaz el surtido antes de cancelar.
           </span>
         </div>
@@ -332,10 +332,10 @@ function DeshacerSurtido({ oc, surtido, onClose, onListo }) {
     <Modal title={`Deshacer surtido de la OC ${oc.numero_oc}`} onClose={onClose}>
       <p>
         {surtido.estado === 'apartado' ? (
-          <>Las <strong>{n(surtido.piezas)} batas</strong> apartadas en este surtido ({formatDateTime(surtido.fecha)}) se liberan y
+          <>Las <strong>{n(surtido.piezas)} piezas</strong> apartadas en este surtido ({formatDateTime(surtido.fecha)}) se liberan y
           vuelven a quedar pendientes en la OC. Todavía no se habían descontado del inventario.</>
         ) : (
-          <>Las <strong>{n(surtido.piezas)} batas</strong> de este surtido ({formatDateTime(surtido.fecha)}) regresan al inventario y
+          <>Las <strong>{n(surtido.piezas)} piezas</strong> de este surtido ({formatDateTime(surtido.fecha)}) regresan al inventario y
           vuelven a quedar pendientes en la OC. No se borra nada: queda en el historial como movimiento contrario.</>
         )}
       </p>
@@ -375,7 +375,7 @@ export function ConfirmarEntrega({ surtido, onListo }) {
     const { error: e } = await confirmarEntregaAtr(surtido.surtido_id, factura.trim())
     setGuardando(false)
     if (e) return setError(e.message)
-    onListo(`Se confirmó la entrega con la factura ${factura.trim()}: ${n(surtido.piezas)} batas salieron del inventario.`)
+    onListo(`Se confirmó la entrega con la factura ${factura.trim()}: ${n(surtido.piezas)} piezas salieron del inventario.`)
   }
 
   return (

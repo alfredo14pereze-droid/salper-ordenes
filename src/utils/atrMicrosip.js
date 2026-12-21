@@ -2,9 +2,9 @@
 // de Microsip (un artículo por renglón: "BATA C/BOLSA ATR AZUL CIELO T-2XL",
 // unidad, existencia…) y lo compara contra la existencia de la página por
 // bata y talla. Sin dependencias; pruebas en atrMicrosip.test.js.
-import { colorDelCatalogo, leerDescripcionAtr, normalizar } from './atrCarga.js'
+import { colorDelCatalogo, esMandil, leerDescripcionAtr, mandilDelCatalogo, normalizar, tallaUnicaDe } from './atrCarga.js'
 
-const esArticulo = (v) => typeof v === 'string' && /^\s*batas?\b/i.test(v) && /(bolsa|atr)/i.test(v)
+const esArticulo = (v) => typeof v === 'string' && /^\s*(batas?|mandil(es)?)\b/i.test(v) && /(bolsa|atr)/i.test(v)
 const esNumero = (v) => (typeof v === 'number' && Number.isFinite(v)) || (typeof v === 'string' && /^\s*-?\d+(\.\d+)?\s*$/.test(v))
 
 // hojas: [{ nombre, filas: [[celdas]] }] (o una sola lista de filas).
@@ -39,9 +39,11 @@ export function compararMicrosip(articulos, productos, existencias) {
   const sinLigar = []
   const llave = (id, t) => `${id}|${t}`
   for (const a of articulos) {
-    const { bolsa, talla, color } = leerDescripcionAtr(a.texto)
+    const leido = leerDescripcionAtr(a.texto)
+    const { bolsa, color } = leido
     const col = colorDelCatalogo(color, productos)
-    const p = col && bolsa !== null ? productos.find((x) => !!x.con_bolsa === bolsa && normalizar(x.color) === col) : null
+    const p = esMandil(a.texto) ? mandilDelCatalogo(a.texto, productos) : col && bolsa !== null ? productos.find((x) => !!x.con_bolsa === bolsa && normalizar(x.color) === col) : null
+    const talla = tallaUnicaDe(p) || leido.talla
     if (!p || !talla) { sinLigar.push(a); continue }
     const k = llave(p.id, talla)
     const r = porClave.get(k) || { producto: p, talla, microsip: 0, pagina: 0 }

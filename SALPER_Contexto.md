@@ -9260,3 +9260,13 @@ Reemplaza el Google Sheet «Caja Chica Salper». Ruta `/app/caja-chica`, solo `a
   `OrderCard.jsx`; estilos `.order-card__cantidad*` en `index.css`.
 
 - 2026-12-19: la fecha de la captura de Caja Chica empieza en hoy, se puede cambiar y regresa a hoy al guardar (ya no se recuerda en sessionStorage). Manual: `supabase/datos_2026-12-19_manual_caja_fecha_hoy.sql` APLICADO (true). EN main/producción.
+
+## 2026-12-21 — ATR: mandil con logotipo y el módulo se llama «ATR» (rama `atr-mandil`, SQL APLICADO; EN `main`/producción)
+
+- **Menú:** «Inventario ATR» pasa a «ATR» y va justo abajo de Frisa (en estación, «Surtido ATR» también es «ATR»). La ruta sigue en `/atr`.
+- **Producto:** `Mandil con logotipo ATR` (garment Mandil), de la OC C20588. Sin color ni tela (la OC no los trae) y con una sola
+  talla, `UNITALLA` (en mayúsculas porque `atr_talla` pasa todo a mayúsculas).
+- **Lector y captura:** `esMandil` / `mandilDelCatalogo` / `tallaUnicaDe` en `utils/atrCarga.js`. Un renglón que empieza con «mandil» se
+  liga al mandil y pone UNITALLA solo; nunca se liga a una bata. También en carga inicial, Revisión Microsip y el prompt `atr_oc`.
+- **Pantallas:** `AtrBata` enseña el nombre completo de lo que no es bata; el inventario tiene columna UNITALLA; los conteos dicen «piezas».
+- **SQL:** `supabase/datos_2026-12-21_atr_mandil.sql` (producto, módulo en permisos y manuales `atr` y `nueva-orden`).

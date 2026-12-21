@@ -987,8 +987,8 @@ function NewOrderForm() {
 
       {atrPrefill && (
         <p className="pantone-hint">
-          Orden de taller para <strong>inventario ATR</strong> (desde Qué nos falta): {atrPrefill.prendas.length} bata(s).
-          Las cantidades son una sugerencia (el faltante sale en gris): súbelas, bájalas a 0, quita batas o agrega otras
+          Orden de taller para <strong>inventario ATR</strong> (desde Qué nos falta): {atrPrefill.prendas.length} producto(s).
+          Las cantidades son una sugerencia (el faltante sale en gris): súbelas, bájalas a 0, quita prendas o agrega otras
           del catálogo de ATR. Va sin precio; falta la fecha de entrega y la tela.
         </p>
       )}
@@ -1128,7 +1128,7 @@ function NewOrderForm() {
           {esClienteAtr && !esAtrInventario && (
             <p className="pantone-hint" style={{ margin: '6px 0 0' }}>
               Orden de <b>ATR</b>: va sin precio y cuenta para su inventario (En taller y, al terminar, entra lo surtido).
-              Cada bata se elige del catálogo de ATR.
+              Cada prenda se elige del catálogo de ATR.
             </p>
           )}
         </div>

@@ -1,6 +1,6 @@
 // Colores de las batas de ATR para la ayuda visual (muestra de color y texto
 // sobre el color). Nombres como en el catálogo / Microsip. Sin dependencias.
-import { normalizar } from './atrCarga.js'
+import { normalizar, tallaUnicaDe } from './atrCarga.js'
 
 const COLORES = {
   'azul cielo': '#8ecae6',
@@ -57,7 +57,8 @@ export function matrizInventario(productos, existencias, tallasTodas) {
     t[e.talla] = (t[e.talla] || 0) + e.existencia
   }
   const siempre = ['S', 'M', 'L', 'XL', '2XL', '3XL']
-  const conAlgo = new Set()
+  // La talla única del mandil siempre sale, aunque esté en 0.
+  const conAlgo = new Set((productos || []).map(tallaUnicaDe).filter(Boolean))
   for (const t of porProd.values()) for (const [talla, v] of Object.entries(t)) if (v !== 0) conAlgo.add(talla)
   const extra = [...conAlgo].filter((t) => !tallasTodas.includes(t))
   const tallas = [...tallasTodas.filter((t) => siempre.includes(t) || conAlgo.has(t)), ...extra]
@@ -79,6 +80,7 @@ export function ordenBatas(productos) {
   const versiones = new Map()
   for (const p of productos || []) {
     const c = normalizar(p.color)
+    if (!c) continue // el mandil no tiene color: va al final
     if (!versiones.has(c)) versiones.set(c, new Set())
     versiones.get(c).add(!!p.con_bolsa)
   }

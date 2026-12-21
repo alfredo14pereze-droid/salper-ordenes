@@ -44,7 +44,7 @@ export default function AtrPorSubir({ puedeSubir = false }) {
     <div>
       {aviso && <p className="atr-aviso atr-aviso--ok"><span>{aviso}</span></p>}
       <p className="atr-muted">
-        Órdenes de ATR terminadas que falta subir a bodega. Las batas entran al inventario hasta que se toca <strong>Subir a bodega</strong>.
+        Órdenes de ATR terminadas que falta subir a bodega. Las piezas entran al inventario hasta que se toca <strong>Subir a bodega</strong>.
       </p>
       <div className="acciones-titulo">
         <ExportarBoton compacto nombreArchivo="ATR - Por subir" vacio={!filas.length && !recientes.length} obtenerReporte={obtenerReporte} />
@@ -61,8 +61,8 @@ export default function AtrPorSubir({ puedeSubir = false }) {
               </div>
               <span className="atr-muted">
                 {propuestaSubida(f.lineas).sinSurtido
-                  ? `${n(propuestaSubida(f.lineas).cantidades.reduce((a, b) => a + b, 0))} batas pedidas (sin surtido capturado)`
-                  : `${n(f.piezas)} batas surtidas`}
+                  ? `${n(propuestaSubida(f.lineas).cantidades.reduce((a, b) => a + b, 0))} piezas pedidas (sin surtido capturado)`
+                  : `${n(f.piezas)} piezas surtidas`}
                 {f.terminado_en ? ` · terminada ${formatDateTime(f.terminado_en)}` : ''}
                 {f.requested_delivery_date ? ` · entrega ${formatDate(f.requested_delivery_date)}` : ''}
               </span>
@@ -88,7 +88,7 @@ export default function AtrPorSubir({ puedeSubir = false }) {
           <div className="atr-tabla-wrap">
             <table className="simple-table atr-tabla">
               <thead>
-                <tr><th>Orden</th><th>Cuándo</th><th>Quién</th><th className="atr-num">Batas</th></tr>
+                <tr><th>Orden</th><th>Cuándo</th><th>Quién</th><th className="atr-num">Piezas</th></tr>
               </thead>
               <tbody>
                 {recientes.map((r) => (

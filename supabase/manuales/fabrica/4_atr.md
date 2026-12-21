@@ -1,10 +1,10 @@
 ---
 clave: atr
-titulo: Inventario ATR
+titulo: ATR
 ---
 ## Resumen
 
-**Inventario ATR** lleva todo lo de ATR, cliente al que solo le hacemos batas: el **inventario** por bata y talla, las **órdenes de compra (OC)** que nos manda, el **surtido** de cada OC y **qué nos falta** producir. Lo que se surte se descuenta del inventario; lo que se produce en las órdenes de taller de ATR entra al inventario cuando Terminado la **sube a bodega** (pestaña **Por subir**).
+**ATR** lleva todo lo de ATR, cliente al que le hacemos batas y mandiles: el **inventario** por producto y talla, las **órdenes de compra (OC)** que nos manda, el **surtido** de cada OC y **qué nos falta** producir. Lo que se surte se descuenta del inventario; lo que se produce en las órdenes de taller de ATR entra al inventario cuando Terminado la **sube a bodega** (pestaña **Por subir**).
 
 El flujo es: llega la OC → se sube → se revisa qué falta → **Terminado surte** lo que hay (las batas quedan **apartadas**) → **contabilidad confirma la entrega con la factura** (ahí se descuentan del inventario) → se hace la orden de taller por lo que falta → al terminarla, Terminado la **sube a bodega** y entra al inventario → se surte el resto. Con **Revisión Microsip** se compara el inventario contra Microsip.
 
@@ -25,11 +25,12 @@ El flujo es: llega la OC → se sube → se revisa qué falta → **Terminado su
 
 ### Cómo ver cuántas batas hay
 
-1. En el menú, entra a **Inventario ATR** (pestaña **Inventario**).
+1. En el menú, entra a **ATR** (pestaña **Inventario**).
 2. Cada renglón es una bata: su **color** (la etiqueta viene del mismo color) y si es **● Con bolsa** (negra) u **○ Sin bolsa** (punteada). Salen todas las batas del catálogo, aunque estén en 0.
 3. Las **tallas son columnas** (S, M, L, XL, 2XL, 3XL; XS, 4XL y 5XL salen si tienen algo) y al final el **Total**. Abajo, el total por talla.
 4. Filtra con **Todas / ● Con bolsa / ○ Sin bolsa** y eligiendo el **color** en la lista (**Todos los colores**); también puedes buscar o marcar **Solo con existencia**.
-5. Toca un número para ver el historial de esa bata y talla (con la orden o la OC de cada movimiento).
+5. El **Mandil con logotipo ATR** sale al final, con su existencia en la columna **UNITALLA** (no lleva color, bolsa ni talla).
+6. Toca un número para ver el historial de esa bata y talla (con la orden o la OC de cada movimiento).
 
 ### Cómo subir una orden de compra
 
@@ -100,7 +101,7 @@ El flujo es: llega la OC → se sube → se revisa qué falta → **Terminado su
 Igual que en Frisa: terminar la orden no basta, hay que **subirla a bodega**.
 
 1. Terminado cierra la orden de ATR con sus cantidades reales (**Confirmar y generar reporte**).
-2. La orden queda en **Inventario ATR → Por subir** y, en la orden, sale **Falta subir a bodega**.
+2. La orden queda en **ATR → Por subir** y, en la orden, sale **Falta subir a bodega**.
 3. Cuando las batas ya están en bodega, toca **Subir a bodega** (en la pestaña **Por subir** o en la misma orden).
 4. Vienen las piezas surtidas; corrige si subieron menos y dale **Confirmar: subir N batas**.
 5. Ahí entran al inventario. En la orden sale **Subido a bodega ✓** y en **Por subir** queda en "Subidas en los últimos 15 días".

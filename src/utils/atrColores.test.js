@@ -44,3 +44,13 @@ test('orden: por color, con bolsa y luego sin bolsa; primero los colores con las
   const { filas } = matrizInventario(productos, [], ['S'])
   assert.deepEqual(filas.slice(0, 4).map((f) => f.producto.id), ['cielo-con', 'cielo-sin', 'blanca-con', 'blanca-sin'])
 })
+
+test('matriz con mandil: columna UNITALLA y el mandil al final', () => {
+  const ps = [
+    { id: 'm', nombre: 'Mandil con logotipo ATR', color: null, con_bolsa: null, tallas: ['UNITALLA'] },
+    { id: 'b', nombre: 'Bata sin bolsa Blanca', color: 'Blanca', con_bolsa: false, tallas: ['S', 'M'] },
+  ]
+  const { filas, tallas } = matrizInventario(ps, [{ producto_id: 'm', talla: 'UNITALLA', existencia: 5 }], ['S', 'M'])
+  assert.deepEqual(filas.map((f) => [f.producto.id, f.total]), [['b', 0], ['m', 5]])
+  assert.equal(tallas.at(-1), 'UNITALLA')
+})

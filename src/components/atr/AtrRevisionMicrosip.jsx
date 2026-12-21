@@ -11,7 +11,7 @@ import AtrBata from './AtrBata'
 
 // V221 — Revisión Microsip: subes el reporte "Existencia y valor del
 // inventario" de Microsip (Excel) y se compara contra la existencia de la
-// página por bata y talla, para ver que todo cuadre. Solo lee: no cambia nada.
+// página por producto y talla, para ver que todo cuadre. Solo lee: no cambia nada.
 const n = (x) => Number(x || 0).toLocaleString('es-MX')
 
 // ¿Qué reporte trae la hoja? Se ve en los títulos de los primeros renglones.
@@ -48,7 +48,7 @@ export default function AtrRevisionMicrosip() {
       const hojas = (await leerXlsxHojas(await f.arrayBuffer()))
         .map((h) => ({ nombre: h.nombre, articulos: leerReporteMicrosip([h]), tipo: tipoDeHoja(h.filas) }))
         .filter((h) => h.articulos.length > 0)
-      if (!hojas.length) throw new Error('No encontré artículos de batas ("BATA C/BOLSA ATR … T-M") en el archivo.')
+      if (!hojas.length) throw new Error('No encontré artículos de ATR ("BATA C/BOLSA ATR … T-M") en el archivo.')
       // Primero la hoja de "Existencia y valor del inventario"; nunca por gusto
       // una de "Pendientes de surtir" (esas son lo que falta entregar, no existencia).
       const peso = { existencia: 0, otra: 1, pendientes: 2 }
@@ -115,7 +115,7 @@ export default function AtrRevisionMicrosip() {
 
           {res.sinLigar.length > 0 && (
             <div className="atr-aviso">
-              <span><strong>{res.sinLigar.length} artículo{res.sinLigar.length === 1 ? '' : 's'} de Microsip no ligaron</strong> con una bata del catálogo: {res.sinLigar.map((a) => `${a.texto} (${n(a.cantidad)})`).join('; ')}.</span>
+              <span><strong>{res.sinLigar.length} artículo{res.sinLigar.length === 1 ? '' : 's'} de Microsip no ligaron</strong> con un producto del catálogo: {res.sinLigar.map((a) => `${a.texto} (${n(a.cantidad)})`).join('; ')}.</span>
             </div>
           )}
 
@@ -136,7 +136,7 @@ export default function AtrRevisionMicrosip() {
             <div className="atr-tabla-wrap">
               <table className="simple-table atr-tabla">
                 <thead>
-                  <tr><th>Bata</th><th>Talla</th><th className="atr-num">Microsip</th><th className="atr-num">Página</th><th className="atr-num">Diferencia</th></tr>
+                  <tr><th>Producto</th><th>Talla</th><th className="atr-num">Microsip</th><th className="atr-num">Página</th><th className="atr-num">Diferencia</th></tr>
                 </thead>
                 <tbody>
                   {vista.map((f) => (

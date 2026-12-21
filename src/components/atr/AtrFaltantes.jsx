@@ -11,7 +11,7 @@ import { ordenBatas } from '../../utils/atrColores'
 import { atrFaltantesFileName, buildAtrFaltantesBlob } from '../../utils/generateAtrPdf'
 import AtrBata from './AtrBata'
 
-// V215 — "Qué nos falta": por bata y talla, solo OC abiertas o parciales.
+// V215 — "Qué nos falta": por producto y talla, solo OC abiertas o parciales.
 // Faltante = max(0, pendiente − existencia − en taller). Rojo = falta
 // producir; amarillo = alcanza solo contando lo que está en taller.
 // Parte 5: se eligen líneas (por defecto las que tienen faltante) y "Crear
@@ -116,7 +116,7 @@ export default function AtrFaltantes({ puedeTaller = false }) {
         <div className="atr-acciones">
           {puedeTaller && (
             <button type="button" className="btn btn--primary" onClick={crearOrden} disabled={!elegidas.length || creando}>
-              {creando ? 'Abriendo…' : `Crear orden de taller${elegidas.length ? ` (${n(piezasElegidas)} batas)` : ''}`}
+              {creando ? 'Abriendo…' : `Crear orden de taller${elegidas.length ? ` (${n(piezasElegidas)} piezas)` : ''}`}
             </button>
           )}
           <ExportarBoton
@@ -151,7 +151,7 @@ export default function AtrFaltantes({ puedeTaller = false }) {
                       <input type="checkbox" checked={todasVisibles} onChange={toggleTodas} aria-label="Elegir todas" />
                     </th>
                   )}
-                  <th>Bata</th><th>Talla</th>
+                  <th>Producto</th><th>Talla</th>
                   <th className="atr-num">Pendiente</th><th className="atr-num">Existencia</th>
                   <th className="atr-num">En taller</th><th className="atr-num">Faltante</th>
                 </tr>
@@ -197,7 +197,7 @@ export default function AtrFaltantes({ puedeTaller = false }) {
           {puedeTaller && (
             <p className="atr-muted atr-falta-leyenda">
               La orden de taller se abre en el formulario normal (tipo Industrial, cliente ATR, sin precio) con el faltante
-              como sugerencia: ahí cambias cantidades, las pones en 0 o agregas batas. No se liga a una OC: produce para el
+              como sugerencia: ahí cambias cantidades, las pones en 0 o agregas productos. No se liga a una OC: produce para el
               inventario y, mientras no se termine, cuenta en "En taller" (igual que cualquier orden con cliente ATR).
             </p>
           )}

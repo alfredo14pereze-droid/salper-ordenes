@@ -45,7 +45,7 @@ export default function AtrEtiquetaOrden({ order }) {
     <div className="atr-etiqueta">
       {subida?.subida ? (
         <span className="atr-etiqueta__ok" title={subida.subido_en ? `${subida.usuario_nombre || ''} · ${formatDateTime(subida.subido_en)}` : undefined}>
-          Subido a bodega ✓ · {subida.piezas} {subida.piezas === 1 ? 'bata' : 'batas'} en el inventario ATR
+          Subido a bodega ✓ · {subida.piezas} {subida.piezas === 1 ? 'pieza' : 'piezas'} en el inventario ATR
         </span>
       ) : subida?.terminado ? (
         <div className="atr-etiqueta__fila">
@@ -53,14 +53,14 @@ export default function AtrEtiquetaOrden({ order }) {
           {canSubirAtr(role) ? (
             <button type="button" className="btn btn--primary btn--small" onClick={abrirSubir}>Subir a bodega</button>
           ) : (
-            <Link to="/atr?tab=subir">Surtido ATR → Por subir</Link>
+            <Link to="/atr?tab=subir">ATR → Por subir</Link>
           )}
         </div>
       ) : subida ? (
         <span className="atr-muted">Inventario ATR: al completar Terminado, súbela a bodega para que entre al inventario.</span>
       ) : estado.sumado ? (
         <span className="atr-etiqueta__ok" title={estado.sumado_en ? `Desde ${formatDateTime(estado.sumado_en)}` : undefined}>
-          Sumado al inventario ATR ✓ · {estado.piezas} {estado.piezas === 1 ? 'bata' : 'batas'}
+          Sumado al inventario ATR ✓ · {estado.piezas} {estado.piezas === 1 ? 'pieza' : 'piezas'}
         </span>
       ) : (
         <span className="atr-muted">Inventario ATR: se suma lo surtido al completar Terminado.</span>

@@ -83,7 +83,7 @@ test('renglones desde el PDF normalizan talla', () => {
 })
 
 test('problemas y repetidos', () => {
-  assert.equal(problemaRenglon({ producto_id: '', talla: 'M', cantidad: '2' }), 'Sin bata: asígnala o dala de alta')
+  assert.equal(problemaRenglon({ producto_id: '', talla: 'M', cantidad: '2' }), 'Sin producto: asígnalo o dalo de alta')
   assert.equal(problemaRenglon({ producto_id: 'a', talla: '', cantidad: '2' }), 'Sin talla')
   assert.match(problemaRenglon({ producto_id: 'a', talla: '5XL', cantidad: '2' }, ['CH', 'M']), /no existe/)
   assert.equal(problemaRenglon({ producto_id: 'a', talla: 'M', cantidad: '0' }), 'Cantidad inválida')
@@ -260,4 +260,21 @@ test('V224 propuestaSubida: surtido si lo hay; si no se capturó, lo pedido', ()
   assert.deepEqual(propuestaSubida([{ pedida: 10, surtida: 12 }, { pedida: 4, surtida: 0 }]), { sinSurtido: false, cantidades: [12, 0] })
   assert.deepEqual(propuestaSubida([{ pedida: 20, surtida: 0 }, { pedida: 3, surtida: null }]), { sinSurtido: true, cantidades: [20, 3] })
   assert.deepEqual(propuestaSubida([]), { sinSurtido: false, cantidades: [] })
+})
+
+// OC real C20588 (planta Saulo): "MANDIL CON LOGOTIPO ATR", 20 piezas, sin color ni talla.
+const MANDIL = { id: 'mandil', nombre: 'Mandil con logotipo ATR', garment: 'Mandil', color: null, con_bolsa: null, tallas: ['UNITALLA'] }
+
+test('mandil de ATR: se liga por su nombre y se pone UNITALLA', () => {
+  const cat = [...CATALOGO, MANDIL]
+  for (const txt of ['MANDIL CON LOGOTIPO ATR', 'MANDIL CONLOGOTIPOATR', 'Mandiles con logo']) {
+    const [r] = renglonesDesdePdf([{ nombre: txt, talla: '', cantidad: 20 }], cat, {})
+    assert.deepEqual([r.producto_id, r.talla, r.cantidad], ['mandil', 'UNITALLA', '20'], txt)
+    assert.equal(problemaRenglon(r, MANDIL.tallas), null)
+  }
+  // Sin mandil en el catálogo (o con dos) no adivina, y nunca lo liga con una bata.
+  assert.equal(sugerirBata('MANDIL BLANCO', CATALOGO).producto_id, '')
+  assert.equal(sugerirBata('MANDIL', [...cat, { ...MANDIL, id: 'm2', nombre: 'Mandil azul' }]).producto_id, '')
+  // Las batas siguen igual con el mandil en el catálogo.
+  assert.equal(sugerirBata('BATA BLANCA TALLA GRANDE SIN BOLSAS', cat).producto_id, 'sin-Blanca')
 })

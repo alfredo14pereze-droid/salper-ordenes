@@ -52,7 +52,7 @@ export default function AtrPorFacturar({ puedeConfirmar }) {
   return (
     <div>
       <p className="atr-muted atr-oc-meta">
-        Terminado surte y las batas quedan <strong>apartadas</strong>. Cuando se hace la factura, contabilidad captura el número y
+        Terminado surte y las piezas quedan <strong>apartadas</strong>. Cuando se hace la factura, contabilidad captura el número y
         confirma la entrega: ahí se descuentan del inventario.
       </p>
       {ok && <p className="atr-ok">{ok}</p>}
@@ -63,7 +63,7 @@ export default function AtrPorFacturar({ puedeConfirmar }) {
           <div className="acciones-titulo">
             <ExportarBoton compacto nombreArchivo="ATR - Por facturar" obtenerReporte={() => reporteAtrPorFacturar(lista)} />
           </div>
-          <p className="atr-conteo"><strong>{lista.length}</strong> surtido{lista.length === 1 ? '' : 's'} por facturar · <strong>{n(piezas)}</strong> batas apartadas</p>
+          <p className="atr-conteo"><strong>{lista.length}</strong> surtido{lista.length === 1 ? '' : 's'} por facturar · <strong>{n(piezas)}</strong> piezas apartadas</p>
           <div className="atr-facturar-lista">
             {lista.map((s) => (
               <div key={s.surtido_id} className="card atr-bloque atr-surtido">
@@ -76,7 +76,7 @@ export default function AtrPorFacturar({ puedeConfirmar }) {
                   <button type="button" className="btn btn--ghost btn--small" onClick={() => verHoja(s)}>Hoja de surtido</button>
                 </div>
                 <div className="atr-muted atr-surtido__lineas">
-                  Surtió {s.usuario || '—'} el {formatDateTime(s.fecha)} · <strong>{n(s.piezas)} batas</strong>
+                  Surtió {s.usuario || '—'} el {formatDateTime(s.fecha)} · <strong>{n(s.piezas)} piezas</strong>
                   {s.nota ? <> · Nota: {s.nota}</> : null}
                 </div>
                 <div className="atr-surtido__lineas atr-surtido__bt">

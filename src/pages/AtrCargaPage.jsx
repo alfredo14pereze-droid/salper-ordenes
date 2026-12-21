@@ -115,7 +115,7 @@ function AtrCarga() {
 
   return (
     <div className="page atr">
-      <Link to="/atr" className="atr-volver">← Inventario ATR</Link>
+      <Link to="/atr" className="atr-volver">← ATR</Link>
       <div className="section-header">
         <h2 className="section-title">Carga inicial ATR <AyudaModulo id="atr" /></h2>
       </div>
@@ -155,14 +155,14 @@ function AtrCarga() {
       {renglones.length > 0 && (
         <>
           <p className="atr-conteo">
-            <strong>{aGuardar.length}</strong> líneas · <strong>{totalPzas.toLocaleString('es-MX')}</strong> batas
+            <strong>{aGuardar.length}</strong> líneas · <strong>{totalPzas.toLocaleString('es-MX')}</strong> piezas
             {sinResolver.length > 0 && <span className="atr-negativo"> · {sinResolver.length} sin ligar</span>}
             {final.some((r) => r.omitido) && <span className="atr-muted"> · {final.filter((r) => r.omitido).length} se omiten</span>}
           </p>
           <div className="atr-tabla-wrap">
             <table className="simple-table atr-tabla">
               <thead>
-                <tr><th>#</th><th>Producto</th><th>Color</th><th>Talla</th><th className="atr-num">Cant.</th><th>Bata en catálogo</th></tr>
+                <tr><th>#</th><th>Producto</th><th>Color</th><th>Talla</th><th className="atr-num">Cant.</th><th>Producto en catálogo</th></tr>
               </thead>
               <tbody>
                 {final.map((r) => (

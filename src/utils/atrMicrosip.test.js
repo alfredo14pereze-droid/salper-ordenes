@@ -41,3 +41,11 @@ test('compara contra la página por bata y talla', () => {
   assert.deepEqual([f('sb-ac', 'S').microsip, f('sb-ac', 'S').pagina, f('sb-ac', 'S').diferencia], [0, 4, 4])
   assert.deepEqual(sinLigar.map((x) => x.texto), ['BATA S/BOLSA ATR MORADA T-M'])
 })
+
+test('mandil en el reporte de Microsip: liga aunque no traiga talla', () => {
+  const m = { id: 'm', nombre: 'Mandil con logotipo ATR', color: null, con_bolsa: null, tallas: ['UNITALLA'] }
+  const arts = leerReporteMicrosip([['MANDIL CON LOGOTIPO ATR', 'PIEZA', 20]])
+  const { filas, sinLigar } = compararMicrosip(arts, [m], [{ producto_id: 'm', talla: 'UNITALLA', existencia: 18 }])
+  assert.equal(sinLigar.length, 0)
+  assert.deepEqual([filas[0].talla, filas[0].microsip, filas[0].pagina, filas[0].diferencia], ['UNITALLA', 20, 18, -2])
+})

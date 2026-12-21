@@ -115,7 +115,7 @@ Para prendas que ya vienen hechas y solo hay que imprimirles (no llevan corte, c
 2. En cada prenda elige la bata del **Catálogo de ATR** (no se puede escribir a mano) y la talla de la lista.
 3. Captura las cantidades y la **Tela**, pon la **Fecha de entrega** y dale **Crear orden**.
 
-> Va **sin precio** (lo que se le cobra a ATR es su orden de compra). Cuenta en **Inventario ATR → Qué nos falta** como "En taller" y, al completar Terminado, lo surtido entra solo al inventario de ATR.
+> Va **sin precio** (lo que se le cobra a ATR es su orden de compra). Cuenta en **ATR → Qué nos falta** como "En taller" y, al completar Terminado, lo surtido entra solo al inventario de ATR.
 
 ### Cómo adjuntar la cotización y la orden de compra
 

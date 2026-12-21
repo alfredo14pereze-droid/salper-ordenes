@@ -39,7 +39,7 @@ export async function fetchAtrProductos() {
   if (t.error) return { data: null, error: t.error }
   const telaPorId = Object.fromEntries((t.data || []).map((x) => [x.id, x]))
   return {
-    data: r.data.map((p) => ({ ...p, con_bolsa: !!p.especificaciones?.bolsa, tela: telaPorId[p.tela_id] || null })),
+    data: r.data.map((p) => ({ ...p, con_bolsa: p.especificaciones?.bolsa ?? null, tela: telaPorId[p.tela_id] || null })),
     error: null,
   }
 }

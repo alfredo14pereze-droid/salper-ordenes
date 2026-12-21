@@ -33,8 +33,10 @@ export function AtrBolsa({ conBolsa }) {
     : <span className="atr-bolsa atr-bolsa--sin" title="Sin bolsa">○ Sin bolsa</span>
 }
 
-// Color + con/sin bolsa (en una sola celda).
+// Color + con/sin bolsa (en una sola celda). Lo que no es bata (el mandil)
+// sale con su nombre.
 export default function AtrBata({ producto, color, conBolsa }) {
+  if (producto && !/^bata\b/i.test(producto)) return <span className="atr-bata"><strong>{producto}</strong></span>
   const c = color ?? colorDeNombre(producto)
   const b = conBolsa ?? bolsaDeNombre(producto)
   return (

@@ -139,7 +139,7 @@ function Atr() {
     const q = normalizar(busca)
     return filas
       .filter((f) => !fColor || normalizar(f.producto.color) === normalizar(fColor))
-      .filter((f) => !fBolsa || (fBolsa === 'con') === !!f.producto.con_bolsa)
+      .filter((f) => !fBolsa || (fBolsa === 'con') === f.producto.con_bolsa)
       .filter((f) => !soloConExistencia || Object.values(f.porTalla).some((v) => v !== 0))
       .filter((f) => !q || normalizar(`${f.producto.nombre} ${f.producto.color}`).includes(q))
   }, [filas, fColor, fBolsa, soloConExistencia, busca])
@@ -162,7 +162,7 @@ function Atr() {
   return (
     <div>
       <div className="section-header">
-        <h2 className="section-title">Inventario ATR <AyudaModulo id="atr" /></h2>
+        <h2 className="section-title">ATR <AyudaModulo id="atr" /></h2>
         <div className="atr-acciones">
           <ExportarBoton
             compacto
@@ -210,12 +210,12 @@ function Atr() {
 
       {existencias.length === 0 && (
         <p className="atr-aviso">
-          <span>Todavía no hay inventario cargado: todas las batas están en 0.{canCargarAtr(role) ? <> Empieza con la <Link to="/atr/carga">carga inicial</Link>.</> : null}</span>
+          <span>Todavía no hay inventario cargado: todo está en 0.{canCargarAtr(role) ? <> Empieza con la <Link to="/atr/carga">carga inicial</Link>.</> : null}</span>
         </p>
       )}
 
       <p className="atr-muted atr-conteo">
-        {vista.length} batas · <strong>{total.toLocaleString('es-MX')}</strong> piezas en existencia (la que cuadra con Microsip).
+        {vista.length} productos · <strong>{total.toLocaleString('es-MX')}</strong> piezas en existencia (la que cuadra con Microsip).
         {apartadoTotal > 0 && <> <span className="atr-apartado">{apartadoTotal.toLocaleString('es-MX')} apartadas</span> por facturar (ya surtidas, todavía en existencia).</>}
         {' '}Toca un número para ver su historial.
       </p>
@@ -223,7 +223,7 @@ function Atr() {
         <table className="simple-table atr-tabla atr-matriz">
           <thead>
             <tr>
-              <th>Bata</th>
+              <th>Producto</th>
               {tallas.map((t) => <th key={t} className="atr-num atr-matriz__talla">{t}</th>)}
               <th className="atr-num">Total</th>
             </tr>
@@ -234,6 +234,8 @@ function Atr() {
                 <td className="atr-matriz__bata"><AtrBata producto={f.producto.nombre} color={f.producto.color} conBolsa={!!f.producto.con_bolsa} /></td>
                 {tallas.map((t) => {
                   const v = f.porTalla[t] || 0
+                  // Talla que ese producto no maneja (el mandil es unitalla): celda vacía.
+                  if (!v && f.producto.tallas?.length && !f.producto.tallas.includes(t)) return <td key={t} className="atr-num atr-matriz__celda" />
                   const ap = apartados[`${f.producto.id}|${t}`] || 0
                   return (
                     <td key={t} className="atr-num atr-matriz__celda">

@@ -137,6 +137,8 @@ export default function AppLayout({ children }) {
     { to: '/nueva', label: 'Nueva orden', show: canCreateOrder(role) },
     // 2026-11-08: Frisa arriba (pedido de Alfredo).
     { to: '/frisa', label: 'Frisa', show: canViewSeccionFrisa(role) },
+    // V209 — inventario y órdenes de compra de ATR (atr.ver). 2026-12-21: se llama «ATR» y va abajo de Frisa.
+    { to: '/atr', label: 'ATR', show: canVerAtr(role) },
     { to: '/estadisticas', label: 'Estadísticas', show: canViewEstadisticas(role) },
     // V72 — estadísticas de producción (admin_general / admin_fabrica).
     { to: '/estadisticas-produccion', label: 'Estadísticas de producción', show: canViewProduccionMontos(role) },
@@ -197,8 +199,6 @@ export default function AppLayout({ children }) {
     { to: '/talleros', label: 'Talleros', show: canViewTalleros(role) },
     // V95 — Inventario ya abierto por rol (ver canViewInventario).
     { to: '/inventario', label: 'Inventario', show: canViewInventario(role) },
-    // V209 — inventario de batas de ATR (atr.ver).
-    { to: '/atr', label: 'Inventario ATR', show: canVerAtr(role) },
     // V100 — Entrada/Ajuste de tela, admin_fabrica/admin_general.
     // V111 — también captura_produccion (Juanis), solo para entradas —
     // dentro de la pantalla se le oculta "Ajuste" (ver InventarioTelaPage.jsx).
@@ -261,7 +261,7 @@ export default function AppLayout({ children }) {
           // 2026-11-09 — Jackie y Adriana (terminado) suben a bodega y reciben la playera lisa de Frisa.
           ...(canViewSeccionFrisa(role) ? [{ to: '/frisa', label: 'Frisa' }] : []),
           // V209 — terminado registra entregas de batas a ATR.
-          ...(canVerAtr(role) ? [{ to: '/atr', label: 'Surtido ATR' }] : []),
+          ...(canVerAtr(role) ? [{ to: '/atr', label: 'ATR' }] : []),
           // V200 — costura consulta las hojas de operaciones impresas.
           ...(esCosturaConsultaHojas(role) ? [{ to: '/hojas-impresas', label: 'Hojas impresas' }] : []),
           { to: '/manuales', label: 'Manuales' },

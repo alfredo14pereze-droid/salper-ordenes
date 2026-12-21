@@ -208,13 +208,13 @@ export function reporteFrisaMicrosip(comparacion, { archivo, como }) {
 
 // --- ATR ---
 
-const bolsa = (conBolsa) => (conBolsa ? 'Con bolsa' : 'Sin bolsa')
+const bolsa = (conBolsa) => conBolsa == null ? '' : (conBolsa ? 'Con bolsa' : 'Sin bolsa')
 
 export function reporteAtrInventario(vista, tallas, apartados, filtros) {
   const apartadoDe = (f) => suma(tallas, (t) => apartados[`${f.producto.id}|${t}`])
   return crearReporte('ATR: inventario', [{
     titulo: 'Inventario ATR',
-    columnas: ['Bata', 'Color', 'Bolsa', ...tallas, 'Total', 'Apartado por facturar'],
+    columnas: ['Producto', 'Color', 'Bolsa', ...tallas, 'Total', 'Apartado por facturar'],
     filas: vista.map((f) => [f.producto.nombre, f.producto.color, bolsa(f.producto.con_bolsa), ...tallas.map((t) => f.porTalla[t] || 0), f.total, apartadoDe(f)]),
   }], { filtros })
 }
@@ -231,7 +231,7 @@ export function reporteAtrOcs(ocs, { estado, aviso, faltan, filtros }) {
     },
     ...(faltan.length ? [{
       titulo: 'Lo que falta',
-      columnas: ['Bata', 'Talla', 'Piden', 'Hay', 'Falta'],
+      columnas: ['Producto', 'Talla', 'Piden', 'Hay', 'Falta'],
       filas: faltan.map((x) => [x.producto, x.talla, x.pendiente, x.existencia, x.falta]),
     }] : []),
   ], { filtros })
@@ -240,18 +240,18 @@ export function reporteAtrOcs(ocs, { estado, aviso, faltan, filtros }) {
 export function reporteAtrPorFacturar(surtidos) {
   return crearReporte('ATR: por facturar', [{
     titulo: 'Por facturar',
-    columnas: ['OC', 'Planta / notas', 'Surtió', 'Fecha', 'Bata', 'Talla', 'Cantidad', 'Nota'],
+    columnas: ['OC', 'Planta / notas', 'Surtió', 'Fecha', 'Producto', 'Talla', 'Cantidad', 'Nota'],
     filas: surtidos.flatMap((s) => s.lineas.map((l) => [
       String(s.numero_oc), s.notas_oc || '', s.usuario || '', fechaCelda(s.fecha), l.producto, l.talla, numeroCelda(l.cantidad), s.nota || '',
     ])),
-  }], { kpis: [{ etiqueta: 'Surtidos por facturar', valor: surtidos.length }, { etiqueta: 'Batas apartadas', valor: suma(surtidos, (s) => s.piezas) }] })
+  }], { kpis: [{ etiqueta: 'Surtidos por facturar', valor: surtidos.length }, { etiqueta: 'Piezas apartadas', valor: suma(surtidos, (s) => s.piezas) }] })
 }
 
 export function reporteAtrPorSubir(porSubir, recientes) {
   return crearReporte('ATR: por subir a bodega', [
     {
       titulo: 'Por subir',
-      columnas: ['Orden', 'Batas', 'Cantidad tomada de', 'Terminada', 'Entrega', 'Prendas fuera del catálogo'],
+      columnas: ['Orden', 'Piezas', 'Cantidad tomada de', 'Terminada', 'Entrega', 'Prendas fuera del catálogo'],
       filas: porSubir.map(({ fila, sinSurtido, pedidas }) => [
         fila.order_number, sinSurtido ? pedidas : numeroCelda(fila.piezas), sinSurtido ? 'Lo pedido (sin surtido capturado)' : 'Lo surtido',
         fechaCelda(fila.terminado_en), fechaCelda(fila.requested_delivery_date), numeroCelda(fila.prendas_sin_ligar),
@@ -259,7 +259,7 @@ export function reporteAtrPorSubir(porSubir, recientes) {
     },
     {
       titulo: 'Subidas en 15 días',
-      columnas: ['Orden', 'Fecha', 'Hora', 'Quién', 'Batas', 'Notas'],
+      columnas: ['Orden', 'Fecha', 'Hora', 'Quién', 'Piezas', 'Notas'],
       filas: recientes.map((r) => [r.order_number, fechaCelda(r.subido_en), horaTexto(r.subido_en), r.usuario_nombre || '', numeroCelda(r.piezas), r.notas || '']),
     },
   ])
@@ -269,7 +269,7 @@ export function reporteAtrMicrosip(filas, sinLigar, filtros) {
   return crearReporte('ATR: revisión Microsip', [
     {
       titulo: 'Microsip contra la página',
-      columnas: ['Bata', 'Talla', 'Microsip', 'Página', 'Diferencia'],
+      columnas: ['Producto', 'Talla', 'Microsip', 'Página', 'Diferencia'],
       filas: filas.map((f) => [f.producto.nombre, f.talla, f.microsip, f.pagina, f.diferencia]),
     },
     ...(sinLigar.length ? [{ titulo: 'Sin ligar', columnas: ['Artículo de Microsip', 'Cantidad'], filas: sinLigar.map((a) => [a.texto, numeroCelda(a.cantidad)]) }] : []),
