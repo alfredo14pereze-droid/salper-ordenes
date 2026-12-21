@@ -698,6 +698,7 @@ export const AYUDA_MODULOS = [
       'Dale "Crear orden de taller" para producir lo que falta (va sin precio, cliente ATR). Las cantidades son sugerencia: cámbialas, ponlas en 0 o agrega batas.',
       'Terminado abre la OC y da "Surtir": las batas quedan apartadas y sale la hoja de surtido en PDF.',
       'Al terminar una orden de ATR, Terminado la sube en "Por subir" → "Subir a bodega": ahí entra al inventario.',
+      'Si ya hay piezas listas y la orden no termina, en "Por subir" → "En el taller" dale "Recibir parcial": entran al inventario y la orden sigue abierta.',
       'Contabilidad, en "Por facturar", captura la factura y confirma: ahí se descuentan del inventario.',
       'En "Revisión Microsip" sube el reporte de existencias de Microsip para ver si cuadra.',
       'En Inventario cada bata sale con su color y "● Con bolsa" u "○ Sin bolsa"; las tallas son columnas. Filtra por con/sin bolsa y elige el color en la lista. El mandil sale al final, en la columna UNITALLA.',
@@ -754,6 +755,8 @@ export const AYUDA_MODULOS = [
       'Revisa "Por pedir al taller": lo que llega al reorden.',
       'Las órdenes de taller FR las crea ventas; aquí se ligan con "Ligar".',
       'Cuando una orden FR se termine, dale "Subir a bodega".',
+      'Si ya hay piezas listas y la orden no termina, dale "Recibir parcial": entran a la bodega y la orden sigue abierta con lo que falta.',
+      'Si a camisas de mezclilla normales se les puso el logo de nuevo ingreso, dale "Pasar camisas a nuevo ingreso".',
       'Para lo que se compra hecho, arma el Pedido de compra; al llegar, dale Recibir y pon lo que llegó de verdad.',
     ],
     tips: [

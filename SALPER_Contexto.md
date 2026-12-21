@@ -9270,3 +9270,16 @@ Reemplaza el Google Sheet «Caja Chica Salper». Ruta `/app/caja-chica`, solo `a
   liga al mandil y pone UNITALLA solo; nunca se liga a una bata. También en carga inicial, Revisión Microsip y el prompt `atr_oc`.
 - **Pantallas:** `AtrBata` enseña el nombre completo de lo que no es bata; el inventario tiene columna UNITALLA; los conteos dicen «piezas».
 - **SQL:** `supabase/datos_2026-12-21_atr_mandil.sql` (producto, módulo en permisos y manuales `atr` y `nueva-orden`).
+
+## V233 — Recepción parcial (Frisa y ATR) y pasar camisas a nuevo ingreso (2026-12-21, rama `atr-mandil`, SQL APLICADO 4·2·0·true·true·true·true; EN `main`/producción)
+
+- **Por qué:** se entregan piezas antes de que termine la orden de taller, y a veces una camisa de mezclilla normal se modifica a nuevo ingreso.
+- **Frisa:** `frisa_restock_ingresar_parcial` (varias veces, tope = lo pedido, no cierra la orden). Lo recibido sale de `frisa_inv_movimientos`
+  (`ingreso_bodega` de la orden); no hay tabla nueva. `frisa_restock_ingresar` sube solo lo que falta y cierra (acepta 0 si ya se recibió todo).
+  Con parciales no se puede quitar del restock; si se cancela, solo regresa la lisa de lo no recibido.
+- **Conversión:** `frisa_pasar_nuevo_ingreso`: dos `ajuste` (−FR-CAM-BAS / +FR-CAM-NI, misma talla), solo con lo disponible.
+- **ATR:** `atr_parciales` + `atr_parcial_lineas` (guardan producto y talla) y `atr_movimientos.parcial_id`. `atr_sincronizar_orden` maneja la
+  subida final y las parciales por separado: reabrir Terminado resta la final, no las parciales. `atr_lineas_recibidas` es la fuente de «lo que falta».
+  El índice `atr_mov_entrada_vigente_key` se cambió por `atr_mov_entrada_final_key` y `atr_mov_entrada_parcial_key`.
+- **Permisos:** los mismos de subir a bodega (`fr.bodega`, `atr.subir`). **En proceso / En taller** cuentan solo lo que falta.
+- **Orden:** primero el SQL y luego publicar (la app nueva llama a `atr_en_taller`).

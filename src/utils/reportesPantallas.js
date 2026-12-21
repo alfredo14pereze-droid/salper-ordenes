@@ -143,8 +143,8 @@ export function reporteFrisaCiclo(titulo, lista, estado) {
 export function reporteFrisaOrdenes(titulo, filas, { producto, estado }) {
   return crearReporte(`Frisa restock: ${titulo}`, [{
     titulo: 'Órdenes de taller',
-    columnas: ['Folio', 'Folio externo', 'Producto', 'Estado', 'Piezas', 'Entrega'],
-    filas: filas.map((f) => [f.order?.order_number || '', f.order?.folio_externo || '', producto(f), estado(f.estado), f.piezas, fechaCelda(f.order?.requested_delivery_date)]),
+    columnas: ['Folio', 'Folio externo', 'Producto', 'Estado', 'Piezas', 'Recibidas', 'Entrega'],
+    filas: filas.map((f) => [f.order?.order_number || '', f.order?.folio_externo || '', producto(f), estado(f.estado), f.piezas, f.recibidas || 0, fechaCelda(f.order?.requested_delivery_date)]),
   }])
 }
 

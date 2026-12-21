@@ -3,10 +3,10 @@ import { reporteAtrPorSubir } from '../../utils/reportesPantallas'
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { EmptyState, ErrorState, Loading } from '../common/States'
-import { fetchAtrPorSubir, fetchAtrSubidasRecientes } from '../../services/atrService'
+import { fetchAtrEnTaller, fetchAtrPorSubir, fetchAtrSubidasRecientes } from '../../services/atrService'
 import { formatDate, formatDateTime } from '../../utils/dates'
 import AtrSubirModal from './AtrSubirModal'
-import { propuestaSubida } from '../../utils/atrOc'
+import { propuestaSubida, totalesRecepcion } from '../../utils/atrOc'
 
 const n = (x) => Number(x || 0).toLocaleString('es-MX')
 
@@ -15,15 +15,18 @@ const n = (x) => Number(x || 0).toLocaleString('es-MX')
 // inventario. Abajo, lo subido en los últimos 15 días.
 export default function AtrPorSubir({ puedeSubir = false }) {
   const [filas, setFilas] = useState(null)
+  const [taller, setTaller] = useState([]) // V233: sin terminar, para recibir una parte
   const [recientes, setRecientes] = useState([])
   const [error, setError] = useState(null)
   const [abierta, setAbierta] = useState(null)
+  const [parcial, setParcial] = useState(null)
   const [aviso, setAviso] = useState(null)
 
   const cargar = useCallback(async () => {
     setError(null)
-    const [a, b] = await Promise.all([fetchAtrPorSubir(), fetchAtrSubidasRecientes(15)])
-    if (a.error || b.error) return setError(a.error || b.error)
+    const [a, b, c] = await Promise.all([fetchAtrPorSubir(), fetchAtrSubidasRecientes(15), fetchAtrEnTaller()])
+    if (a.error || b.error || c.error) return setError(a.error || b.error || c.error)
+    setTaller(c.data || [])
     setFilas(a.data || [])
     setRecientes(b.data || [])
   }, [])
@@ -72,6 +75,7 @@ export default function AtrPorSubir({ puedeSubir = false }) {
                   {f.prendas_sin_ligar === 1 ? '' : 'n'}.
                 </span>
               )}
+              <Recibidas lineas={f.lineas} />
               {puedeSubir && (
                 <div className="atr-acciones">
                   <button type="button" className="btn btn--primary" onClick={() => { setAviso(null); setAbierta(f) }}>Subir a bodega</button>
@@ -80,6 +84,32 @@ export default function AtrPorSubir({ puedeSubir = false }) {
             </div>
           ))}
         </div>
+      )}
+
+      {taller.length > 0 && (
+        <>
+          <h3 className="section-title section-title--small atr-subir-recientes__titulo">En el taller</h3>
+          <p className="atr-muted">Si ya hay piezas listas y la orden no termina, toca <strong>Recibir parcial</strong>: entran al inventario y la orden sigue abierta.</p>
+          <div className="atr-subir-lista">
+            {taller.map((f) => {
+              const t = totalesRecepcion(f.lineas)
+              return (
+                <div key={f.order_id} className="card atr-subir-tarjeta">
+                  <div className="atr-subir-tarjeta__fila1">
+                    <Link to={`/orden/${f.order_id}`} className="atr-subir-tarjeta__folio">{f.order_number}</Link>
+                  </div>
+                  <span className="atr-muted">{n(t.pedidas)} piezas{f.requested_delivery_date ? ` · entrega ${formatDate(f.requested_delivery_date)}` : ''}</span>
+                  <Recibidas lineas={f.lineas} />
+                  {puedeSubir && t.faltan > 0 && (
+                    <div className="atr-acciones">
+                      <button type="button" className="btn btn--secondary" onClick={() => { setAviso(null); setParcial(f) }}>Recibir parcial</button>
+                    </div>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+        </>
       )}
 
       {recientes.length > 0 && (
@@ -92,7 +122,7 @@ export default function AtrPorSubir({ puedeSubir = false }) {
               </thead>
               <tbody>
                 {recientes.map((r) => (
-                  <tr key={r.order_id}>
+                  <tr key={`${r.order_id}|${r.subido_en}`}>
                     <td><Link to={`/orden/${r.order_id}`}>{r.order_number}</Link>{r.notas ? <div className="atr-muted">{r.notas}</div> : null}</td>
                     <td>{formatDateTime(r.subido_en)}</td>
                     <td>{r.usuario_nombre || '—'}</td>
@@ -112,6 +142,16 @@ export default function AtrPorSubir({ puedeSubir = false }) {
           onListo={(msg) => { setAbierta(null); setAviso(msg); cargar() }}
         />
       )}
+      {parcial && (
+        <AtrSubirModal parcial orden={parcial} onClose={() => setParcial(null)}
+          onListo={(msg) => { setParcial(null); setAviso(msg); cargar() }} />
+      )}
     </div>
   )
+}
+
+function Recibidas({ lineas }) {
+  const t = totalesRecepcion(lineas)
+  if (!t.recibidas) return null
+  return <span><strong>Recibidas {n(t.recibidas)} de {n(t.pedidas)}</strong> · faltan {n(t.faltan)}</span>
 }

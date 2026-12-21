@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { calcularRestock, propuestaIngreso, tallasDeOrden, ordenTerminada, itemsOrdenRestock } from './frisaRestock.js'
+import { calcularRestock, paresConversion, propuestaIngreso, tallasDeOrden, ordenTerminada, itemsOrdenRestock } from './frisaRestock.js'
 import { CONFIG_INICIAL } from './frisaNiveles.js'
 
 // consumo 289 en 289 días → 1/día: mínimo 20, reorden 28, máximo 42
@@ -64,7 +64,7 @@ test('tallas, terminada y propuesta de ingreso', () => {
   assert.deepEqual(tallasDeOrden(o), [{ talla: 'M', cantidad: 5 }, { talla: '3XL', cantidad: 4 }])
   assert.equal(ordenTerminada({ id: 'x', status: 'terminado' }), true)
   assert.equal(ordenTerminada({ id: 'x', status: 'en_proceso' }, [{ order_id: 'x', etapa: 'terminado', estado: 'en_proceso' }]), false)
-  assert.deepEqual(propuestaIngreso(o, clavesProducto), { lineas: [{ producto_id: 'm', talla: 'M', cantidad: 5 }], sinClave: [{ talla: '3XL', cantidad: 4 }] })
+  assert.deepEqual(propuestaIngreso(o, clavesProducto), { lineas: [{ producto_id: 'm', talla: 'M', cantidad: 5, pedida: 5, recibida: 0 }], sinClave: [{ talla: '3XL', cantidad: 4 }] })
 })
 
 test('items para crear la orden FR', () => {
@@ -72,4 +72,25 @@ test('items para crear la orden FR', () => {
   assert.equal(it.length, 1)
   assert.deepEqual(it[0].sizes, [{ talla: 'M', cantidad: 32 }])
   assert.equal(it[0].producto_frisa_id, 'AM')
+})
+
+test('V233: recepción parcial cuenta solo lo que falta', () => {
+  const clavesProducto = [{ producto_id: 'x', producto_frisa_id: 'pf', talla: 'M' }]
+  const orders = [{ id: 'o', producto_frisa_id: 'pf', status: 'cortado', items: [{ sizes: [{ talla: 'M', cantidad: 34 }] }] }]
+  const recibidas = [{ order_id: 'o', producto_id: 'x', cantidad: 10 }, { order_id: 'o', producto_id: 'x', cantidad: 4 }, { order_id: 'otra', producto_id: 'x', cantidad: 9 }]
+  const productosInv = [prod('x', 'CAMFR-000M-01MZ1B1I', 14)]
+  const r = calcularRestock({ productosInv, cfg: CONFIG_INICIAL, clavesProducto, ligas: [{ order_id: 'o' }], orders, recibidas })
+  assert.equal(r.filas[0].enProceso, 20)
+  assert.equal(r.filas[0].proyectado, 34)
+  assert.deepEqual([r.ordenes[0].piezas, r.ordenes[0].recibidas], [34, 14])
+  assert.deepEqual(propuestaIngreso(orders[0], clavesProducto, recibidas).lineas, [{ producto_id: 'x', talla: 'M', cantidad: 20, pedida: 34, recibida: 14 }])
+})
+
+test('V233: pares de camisa normal → nuevo ingreso por talla', () => {
+  const productosFrisa = [{ id: 'b', codigo: 'FR-CAM-BAS' }, { id: 'n', codigo: 'FR-CAM-NI' }]
+  const clavesProducto = [{ producto_id: 'bl', producto_frisa_id: 'b', talla: 'L' }, { producto_id: 'bs', producto_frisa_id: 'b', talla: 'S' },
+    { producto_id: 'bxs', producto_frisa_id: 'b', talla: 'XS' }, { producto_id: 'ns', producto_frisa_id: 'n', talla: 'S' }, { producto_id: 'nl', producto_frisa_id: 'n', talla: 'L' }]
+  const productosInv = ['bl', 'bs', 'bxs', 'ns', 'nl'].map((id) => ({ id }))
+  assert.deepEqual(paresConversion({ productosFrisa, clavesProducto, productosInv }).map((p) => [p.talla, p.origen.id, p.destino.id]), [['S', 'bs', 'ns'], ['L', 'bl', 'nl']])
+  assert.deepEqual(paresConversion({}), [])
 })

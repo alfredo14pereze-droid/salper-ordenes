@@ -106,6 +106,15 @@ Igual que en Frisa: terminar la orden no basta, hay que **subirla a bodega**.
 4. Vienen las piezas surtidas; corrige si subieron menos y dale **Confirmar: subir N batas**.
 5. Ahí entran al inventario. En la orden sale **Subido a bodega ✓** y en **Por subir** queda en "Subidas en los últimos 15 días".
 
+**Si ya hay piezas listas y la orden todavía no termina**, se recibe una parte:
+
+1. En **ATR → Por subir**, en "En el taller", toca **Recibir parcial** en la orden (también está dentro de la orden).
+2. Escribe solo las piezas que ya están en bodega. A un lado dice cuántas faltan.
+3. Dale **Recibir N piezas**: entran al inventario y ya se pueden surtir. La orden sigue abierta con lo que falta.
+4. Se puede repetir. Al terminar la orden, **Subir a bodega** trae solo lo que falta.
+
+> Lo recibido en parcial se queda en el inventario aunque se reabra Terminado; solo se resta si se elimina la orden.
+
 > Mientras no se sube, la orden sigue contando en **En taller** de Qué nos falta (marcada "por subir"). Si se reabre Terminado o se elimina la orden, lo subido se resta solo (sale como **Reversa**) y la orden vuelve a **Por subir** al terminarse otra vez.
 > Pueden subir a bodega: **Terminado**, **Admin fábrica** y **Administración general**.
 

@@ -8,7 +8,7 @@ import Modal from '../talleros/Modal'
 import PdfPreviewModal from '../pdf/PdfPreviewModal'
 import { canCrearOrdenesRestock, canSubirBodegaFrisa, canComprasFrisa, canVerTodoFrisa, canRecibirPantalonFrisa, canRecibirLisaFrisa } from '../../utils/permissions'
 import {
-  fetchRestockTodo, buscarOrdenPorFolio, ligarOrden, desligarOrden, subirABodega, crearCompra, recibirCompra, cancelarCompra,
+  fetchRestockTodo, buscarOrdenPorFolio, ligarOrden, desligarOrden, subirABodega, recibirParcial, pasarNuevoIngreso, crearCompra, recibirCompra, cancelarCompra,
 } from '../../services/frisaRestockService'
 import { Link } from 'react-router-dom'
 import { createOrderFrisa, setFolioExternoFrisa } from '../../services/frisaService'
@@ -17,7 +17,7 @@ import BuscarOrdenesFrisa from '../frisa/BuscarOrdenesFrisa'
 import { limpiarFolioExterno } from '../../utils/folioExterno'
 import { conInventario } from '../../utils/frisaSurtido'
 import { ESTADOS, CONFIG_INICIAL } from '../../utils/frisaNiveles'
-import { calcularRestock, itemsOrdenRestock, propuestaIngreso, CICLO } from '../../utils/frisaRestock'
+import { calcularRestock, itemsOrdenRestock, propuestaIngreso, paresConversion, CICLO } from '../../utils/frisaRestock'
 import { calcularLisas, nombreLisa } from '../../utils/frisaLisas'
 import FrisaLisas from './FrisaLisas'
 import { EstadoBadge, NombreFrisa, fechaCorta } from '../frisaNiveles/comunes'
@@ -50,6 +50,8 @@ export default function FrisaRestock() {
   const [otroTaller, setOtroTaller] = useState('') // producto Frisa para una orden de taller que no se propuso
   const [sub, setSub] = useState('taller') // 'taller' | 'pantalon' | 'lisa'
   const [ingresar, setIngresar] = useState(null) // fila de orden
+  const [parcial, setParcial] = useState(null) // fila de orden (V233: recibir una parte)
+  const [convertir, setConvertir] = useState(false)
   const [recibir, setRecibir] = useState(null) // compra
 
   const recargar = useCallback(async () => {
@@ -64,7 +66,7 @@ export default function FrisaRestock() {
     if (!datos) return null
     const productosInv = conInventario(datos.productos, datos.surtidos, datos.lineas)
     const res = calcularRestock({ ...datos, productosInv, cfg: datos.config || CONFIG_INICIAL })
-    return { ...res, lisas: calcularLisas({ ...datos, talleresPropuestos: res.talleresPropuestos }) }
+    return { ...res, pares: paresConversion({ ...datos, productosInv }), lisas: calcularLisas({ ...datos, talleresPropuestos: res.talleresPropuestos }) }
   }, [datos])
 
   if (cargando) return <Loading />
@@ -110,6 +112,11 @@ export default function FrisaRestock() {
         <>
           {/* V218 — buscar por folio FR o folio externo. */}
           <BuscarOrdenesFrisa />
+          {puede.bodega && r.pares.length > 0 && (
+            <div className="frisa__botones">
+              <button type="button" className="btn btn--secondary" onClick={() => setConvertir(true)}>Pasar camisas a nuevo ingreso</button>
+            </div>
+          )}
           {planea && <div className="stats-grid frisa-niveles__resumen">
             <div className="stat-card"><span className="stat-card__label">Por pedir al taller</span><span className="stat-card__value">{num(r.talleresPropuestos.reduce((t, g) => t + g.lineas.reduce((a, l) => a + l.cantidad, 0), 0))}</span><span className="stat-card__hint">{r.talleresPropuestos.length} órdenes FR</span></div>
             <div className="stat-card"><span className="stat-card__label">En proceso</span><span className="stat-card__value">{enProceso.length}</span><span className="stat-card__hint">órdenes de taller</span></div>
@@ -121,7 +128,7 @@ export default function FrisaRestock() {
                 <h2 className="section-title section-title--small">Por entrar: terminadas, falta subirlas a bodega</h2>
                 <ExportarBoton compacto nombreArchivo="Frisa - Órdenes de taller" vacio={!porEntrar.length} obtenerReporte={() => reporteFrisaOrdenes('Por entrar: terminadas, falta subirlas a bodega', porEntrar, textosOrden)} />
               </div>
-              <ListaOrdenes filas={porEntrar} pfPorId={pfPorId} puede={puede} onSubir={setIngresar} onListo={listo} />
+              <ListaOrdenes filas={porEntrar} pfPorId={pfPorId} puede={puede} onSubir={setIngresar} onParcial={setParcial} onListo={listo} />
             </section>
           )}
           {planea && <ListaCiclo titulo="Lo que no alcanza hasta la siguiente tanda" filas={r.filas.filter((f) => f.se === 'fabrica')} ciclo={CICLO.fabrica} queEs="en el taller" todas={todas} setTodas={setTodas} />}
@@ -145,13 +152,14 @@ export default function FrisaRestock() {
               </>
             )
           })()}
-          {planea && <section className="frisa-restock__seccion">
+          {(planea || puede.bodega) && <section className="frisa-restock__seccion">
             <div className="frisa__barra">
                 <h2 className="section-title section-title--small">Órdenes de taller en proceso</h2>
                 <ExportarBoton compacto nombreArchivo="Frisa - Órdenes de taller" vacio={!enProceso.length} obtenerReporte={() => reporteFrisaOrdenes('Órdenes de taller en proceso', enProceso, textosOrden)} />
               </div>
+            {puede.bodega && enProceso.length > 0 && <p className="frisa__sub">Si ya hay piezas listas y la orden no termina, toca <strong>Recibir parcial</strong>: entran a la bodega y la orden sigue abierta.</p>}
             {!enProceso.length && <p className="frisa__sub">Ninguna.</p>}
-            <ListaOrdenes filas={enProceso} pfPorId={pfPorId} puede={puede} onListo={listo} />
+            <ListaOrdenes filas={enProceso} pfPorId={pfPorId} puede={puede} onParcial={setParcial} onListo={listo} />
             {puede.ordenes && <LigarExistente onListo={listo} />}
           </section>}
         </>
@@ -184,6 +192,11 @@ export default function FrisaRestock() {
         <ModalIngreso fila={ingresar} datos={datos} pfPorId={pfPorId} onClose={() => setIngresar(null)}
           onListo={(m) => { setIngresar(null); listo(m) }} />
       )}
+      {parcial && (
+        <ModalIngreso parcial fila={parcial} datos={datos} pfPorId={pfPorId} onClose={() => setParcial(null)}
+          onListo={(m) => { setParcial(null); listo(m) }} />
+      )}
+      {convertir && <ModalConvertir pares={r.pares} onClose={() => setConvertir(false)} onListo={(m) => { setConvertir(false); listo(m) }} />}
       {recibir && (
         <ModalRecibir compra={recibir}
           lineas={[
@@ -391,7 +404,7 @@ function PropuestaCompra({ filas, puede, onListo }) {
   )
 }
 
-function ListaOrdenes({ filas, pfPorId, puede, onSubir, onListo }) {
+function ListaOrdenes({ filas, pfPorId, puede, onSubir, onParcial, onListo }) {
   const [error, setError] = useState(null)
   async function quitar(f) {
     if (!window.confirm(`¿Quitar la orden ${f.order?.order_number} del restock? La orden sigue en las estaciones; solo deja de contar para el inventario de Frisa.`)) return
@@ -416,9 +429,11 @@ function ListaOrdenes({ filas, pfPorId, puede, onSubir, onListo }) {
             <span className="frisa-oc__planta">{nombreFrisa(pf?.nombre)}</span>
             {f.order?.folio_externo && <span className="frisa__sub">Folio externo: <strong>{f.order.folio_externo}</strong></span>}
             <span className="frisa__sub">{num(f.piezas)} pzas{f.order?.requested_delivery_date ? ` · entrega ${fechaCorta(f.order.requested_delivery_date)}` : ''}</span>
+            {f.recibidas > 0 && <span className="frisa__sub"><strong>Recibidas {num(f.recibidas)} de {num(f.piezas)}</strong> · faltan {num(Math.max(0, f.piezas - f.recibidas))}</span>}
             <span className="frisa__botones">
               {f.estado === 'por_entrar' && puede.bodega && <button type="button" className="btn btn--primary btn--small" onClick={() => onSubir(f)}>Subir a bodega</button>}
-              {f.estado === 'en_proceso' && puede.ordenes && <button type="button" className="btn btn--ghost btn--small" onClick={() => quitar(f)}>Quitar del restock</button>}
+              {onParcial && puede.bodega && f.recibidas < f.piezas && <button type="button" className="btn btn--secondary btn--small" onClick={() => onParcial(f)}>Recibir parcial</button>}
+              {f.estado === 'en_proceso' && puede.ordenes && !f.recibidas && <button type="button" className="btn btn--ghost btn--small" onClick={() => quitar(f)}>Quitar del restock</button>}
             </span>
           </div>
         )
@@ -453,37 +468,51 @@ function LigarExistente({ onListo }) {
   )
 }
 
-function ModalIngreso({ fila, datos, pfPorId, onClose, onListo }) {
-  const { lineas, sinClave } = propuestaIngreso(fila.order, datos.clavesProducto)
-  const [cant, setCant] = useState(() => Object.fromEntries(lineas.map((l) => [l.producto_id, String(l.cantidad)])))
+// parcial = recibe solo lo que ya está listo y la orden sigue abierta (V233).
+function ModalIngreso({ fila, parcial = false, datos, pfPorId, onClose, onListo }) {
+  const { lineas, sinClave } = propuestaIngreso(fila.order, datos.clavesProducto, datos.recibidas)
+  const conPrevias = lineas.some((l) => l.recibida > 0)
+  const [cant, setCant] = useState(() => Object.fromEntries(lineas.map((l) => [l.producto_id, parcial ? '' : String(l.cantidad)])))
   const [notas, setNotas] = useState('')
   const [trabajando, setTrabajando] = useState(false)
   const [error, setError] = useState(null)
   const prod = (id) => datos.productos.find((p) => p.id === id)
   const total = lineas.reduce((t, l) => t + (Number(cant[l.producto_id]) || 0), 0)
+  const deMas = parcial && lineas.some((l) => (Number(cant[l.producto_id]) || 0) > l.cantidad)
+  const folio = fila.order.order_number
 
   async function guardar(e) {
     e.preventDefault()
     setTrabajando(true)
     setError(null)
-    const { error: err } = await subirABodega(fila.liga.order_id, lineas.map((l) => ({ producto_id: l.producto_id, cantidad: Number(cant[l.producto_id]) || 0 })), notas)
+    const piezas = lineas.map((l) => ({ producto_id: l.producto_id, cantidad: Number(cant[l.producto_id]) || 0 }))
+    const { error: err } = await (parcial ? recibirParcial : subirABodega)(fila.liga.order_id, piezas, notas)
     setTrabajando(false)
     if (err) return setError(err.message)
-    onListo(`Se subieron ${num(total)} piezas de ${fila.order.order_number} a la bodega.`)
+    onListo(parcial
+      ? `Se recibieron ${num(total)} piezas de ${folio}: ya están en la bodega. La orden sigue abierta con lo que falta.`
+      : total ? `Se subieron ${num(total)} piezas de ${folio} a la bodega.` : `La orden ${folio} quedó cerrada: ya se había recibido todo.`)
   }
 
   return (
-    <Modal title={`Subir a bodega · ${fila.order.order_number}`} onClose={onClose}>
+    <Modal title={`${parcial ? 'Recibir parcial' : 'Subir a bodega'} · ${folio}`} onClose={onClose}>
       <form className="frisa-niveles__supuestos" onSubmit={guardar}>
-        <p className="frisa__nota">{pfPorId.get(fila.order.producto_frisa_id)?.nombre}. Corrige si subieron menos (merma, defectos).</p>
+        <p className="frisa__nota">
+          {pfPorId.get(fila.order.producto_frisa_id)?.nombre}.{' '}
+          {parcial ? 'Escribe solo las piezas que ya están en bodega. La orden sigue abierta con lo que falta.'
+            : conPrevias ? 'Viene solo lo que falta (ya hubo recepciones parciales). Corrige si subieron menos; al confirmar, la orden se cierra.'
+              : 'Corrige si subieron menos (merma, defectos).'}
+        </p>
         <div className="revision__tabla-wrap">
           <table className="simple-table frisa-tabla">
+            {(parcial || conPrevias) && <thead><tr><th>Producto</th><th className="num">Faltan</th><th className="num">{parcial ? 'Se reciben' : 'Suben'}</th></tr></thead>}
             <tbody>
               {lineas.map((l) => (
                 <tr key={l.producto_id}>
                   <td><NombreFrisa producto={prod(l.producto_id)} className="frisa__prod" /></td>
-                  <td className="num"><input className="input frisa-input" type="number" min="0" step="1" inputMode="numeric" value={cant[l.producto_id]}
-                    onChange={(e) => setCant({ ...cant, [l.producto_id]: e.target.value })} aria-label={`Piezas talla ${l.talla}`} /></td>
+                  {(parcial || conPrevias) && <td className="num">{num(l.cantidad)} de {num(l.pedida)}</td>}
+                  <td className="num"><input className="input frisa-input" type="number" min="0" max={parcial ? l.cantidad : undefined} step="1" inputMode="numeric" value={cant[l.producto_id]}
+                    placeholder="0" onChange={(e) => setCant({ ...cant, [l.producto_id]: e.target.value })} aria-label={`Piezas talla ${l.talla}`} /></td>
                 </tr>
               ))}
             </tbody>
@@ -491,9 +520,65 @@ function ModalIngreso({ fila, datos, pfPorId, onClose, onListo }) {
         </div>
         {sinClave.length > 0 && <p className="frisa__falta">Sin clave de inventario (no se suman): {sinClave.map((s) => `${s.talla} ×${s.cantidad}`).join(', ')}.</p>}
         <label><span className="field-label">Notas (opcional)</span><input className="input" value={notas} onChange={(e) => setNotas(e.target.value)} /></label>
+        {deMas && <p className="form-error">Hay una talla con más piezas de las que faltan.</p>}
         {error && <p className="form-error">{error}</p>}
         <div className="frisa__botones">
-          <button type="submit" className="btn btn--primary" disabled={trabajando || total <= 0}>{trabajando ? 'Guardando…' : `Confirmar: subir ${num(total)} pzas`}</button>
+          <button type="submit" className="btn btn--primary" disabled={trabajando || deMas || (total <= 0 && (parcial || !conPrevias))}>
+            {trabajando ? 'Guardando…' : parcial ? `Recibir ${num(total)} pzas` : total || !conPrevias ? `Confirmar: subir ${num(total)} pzas` : 'Cerrar la orden sin subir más'}
+          </button>
+          <button type="button" className="btn btn--ghost" onClick={onClose}>Cancelar</button>
+        </div>
+      </form>
+    </Modal>
+  )
+}
+
+// V233 — Camisas de mezclilla normales a las que se les puso el logo de nuevo ingreso.
+function ModalConvertir({ pares, onClose, onListo }) {
+  const [cant, setCant] = useState({})
+  const [notas, setNotas] = useState('')
+  const [trabajando, setTrabajando] = useState(false)
+  const [error, setError] = useState(null)
+  const disp = (p) => Math.max(0, p.origen.disponible)
+  const total = pares.reduce((t, p) => t + (Number(cant[p.talla]) || 0), 0)
+  const deMas = pares.some((p) => (Number(cant[p.talla]) || 0) > disp(p))
+
+  async function guardar(e) {
+    e.preventDefault()
+    setTrabajando(true)
+    setError(null)
+    const { error: err } = await pasarNuevoIngreso(
+      pares.map((p) => ({ origen_id: p.origen.id, destino_id: p.destino.id, cantidad: Number(cant[p.talla]) || 0 })).filter((l) => l.cantidad > 0), notas)
+    setTrabajando(false)
+    if (err) return setError(err.message)
+    onListo(`${num(total)} camisas pasaron de mezclilla normal a nuevo ingreso.`)
+  }
+
+  return (
+    <Modal title="Pasar camisas a nuevo ingreso" onClose={onClose}>
+      <form className="frisa-niveles__supuestos" onSubmit={guardar}>
+        <p className="frisa__nota">Camisas de mezclilla normales a las que ya se les puso el logotipo. Bajan de la normal y suben en nuevo ingreso, en la misma talla.</p>
+        <div className="revision__tabla-wrap">
+          <table className="simple-table frisa-tabla">
+            <thead><tr><th>Talla</th><th className="num">Normales disponibles</th><th className="num">Hay de nuevo ingreso</th><th className="num">Se modificaron</th></tr></thead>
+            <tbody>
+              {pares.map((p) => (
+                <tr key={p.talla}>
+                  <td><strong>{p.talla}</strong></td>
+                  <td className="num">{num(disp(p))}{p.origen.apartado ? <span className="frisa__sub"> ({num(p.origen.apartado)} apartadas)</span> : null}</td>
+                  <td className="num">{num(p.destino.stock_actual)}</td>
+                  <td className="num"><input className="input frisa-input" type="number" min="0" max={disp(p)} step="1" inputMode="numeric" placeholder="0" disabled={!disp(p)}
+                    value={cant[p.talla] || ''} onChange={(e) => setCant({ ...cant, [p.talla]: e.target.value })} aria-label={`Camisas modificadas talla ${p.talla}`} /></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <label><span className="field-label">Notas (opcional)</span><input className="input" value={notas} onChange={(e) => setNotas(e.target.value)} placeholder="Ej. para la entrega del 22-dic" /></label>
+        {deMas && <p className="form-error">Hay una talla con más camisas de las disponibles.</p>}
+        {error && <p className="form-error">{error}</p>}
+        <div className="frisa__botones">
+          <button type="submit" className="btn btn--primary" disabled={trabajando || total <= 0 || deMas}>{trabajando ? 'Guardando…' : `Pasar ${num(total)} camisas`}</button>
           <button type="button" className="btn btn--ghost" onClick={onClose}>Cancelar</button>
         </div>
       </form>

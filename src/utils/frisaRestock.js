@@ -33,6 +33,26 @@ export function tallasDeOrden(order) {
   return [...out.entries()].map(([talla, cantidad]) => ({ talla, cantidad }))
 }
 
+// V233 — Recepciones parciales. recibidas: [{order_id, producto_id, cantidad}] (entradas a
+// bodega de órdenes que siguen abiertas) → Map "orden|producto_id" → piezas.
+export function mapaRecibidas(recibidas) {
+  const m = new Map()
+  for (const r of recibidas || []) {
+    const k = `${r.order_id}|${r.producto_id}`
+    m.set(k, (m.get(k) || 0) + (Number(r.cantidad) || 0))
+  }
+  return m
+}
+
+// Lo que falta por recibir de una orden, por talla: [{talla, producto_id, pedida, recibida, falta}].
+export function faltaDeOrden(order, mapa, recibidas) {
+  return tallasDeOrden(order).map(({ talla, cantidad }) => {
+    const producto_id = mapa.get(`${order.producto_frisa_id}|${talla}`) || null
+    const recibida = (producto_id && recibidas?.get(`${order.id}|${producto_id}`)) || 0
+    return { talla, producto_id, pedida: cantidad, recibida, falta: Math.max(0, cantidad - recibida) }
+  })
+}
+
 // Terminada = etapa terminado completada, o la orden ya está en terminado/completado.
 export function ordenTerminada(order, etapas = []) {
   if (['terminado', 'completado'].includes(order?.status)) return true
@@ -47,23 +67,42 @@ export function estadoOrdenRestock(liga, order, etapas) {
 }
 
 // Lo que propone subir a bodega una orden: [{producto_id, talla, cantidad}] (+ tallas sin clave).
-export function propuestaIngreso(order, clavesProducto) {
+// V233: si ya hubo recepciones parciales, solo lo que falta (con pedida y recibida para verlo).
+export function propuestaIngreso(order, clavesProducto, recibidas) {
   const mapa = mapaTallas(clavesProducto)
+  const rec = mapaRecibidas(recibidas)
   const lineas = []
   const sinClave = []
-  for (const { talla, cantidad } of tallasDeOrden(order)) {
-    const pid = mapa.get(`${order.producto_frisa_id}|${talla}`)
-    if (pid) lineas.push({ producto_id: pid, talla, cantidad })
-    else sinClave.push({ talla, cantidad })
+  for (const { talla, producto_id, pedida, recibida, falta } of faltaDeOrden(order, mapa, rec)) {
+    if (producto_id) lineas.push({ producto_id, talla, cantidad: falta, pedida, recibida })
+    else sinClave.push({ talla, cantidad: pedida })
   }
   return { lineas, sinClave }
+}
+
+// V233 — Camisa de mezclilla normal → nuevo ingreso (la misma camisa con un logotipo).
+export const CONVERSION = { de: 'FR-CAM-BAS', a: 'FR-CAM-NI' }
+
+// Tallas que se pueden pasar: [{talla, origen, destino}] (productos con inventario).
+export function paresConversion({ productosFrisa = [], clavesProducto = [], productosInv = [] }) {
+  const id = (codigo) => productosFrisa.find((p) => T(p.codigo) === codigo)?.id
+  const de = id(CONVERSION.de)
+  const a = id(CONVERSION.a)
+  if (!de || !a) return []
+  const inv = new Map(productosInv.map((p) => [p.id, p]))
+  const mapa = mapaTallas(clavesProducto)
+  return clavesProducto.filter((c) => c.producto_frisa_id === de)
+    .map((c) => ({ talla: T(c.talla), origen: inv.get(c.producto_id), destino: inv.get(mapa.get(`${a}|${T(c.talla)}`)) }))
+    .filter((p) => p.origen && p.destino)
+    .sort((x, y) => ordenTalla(x.talla) - ordenTalla(y.talla))
 }
 
 // Cada cuánto se pide y cuánto tarda en estar en bodega (días).
 export const CICLO = { fabrica: { cada: 7, tarda: 10 }, compra: { cada: 10, tarda: 10 } }
 
 // datos: { productosInv, cfg, clavesProducto, ligas, orders, etapas, compras, compraLineas }
-export function calcularRestock({ productosInv, cfg, clavesProducto = [], ligas = [], orders = [], etapas = [], compras = [], compraLineas = [] }) {
+export function calcularRestock({ productosInv, cfg, clavesProducto = [], ligas = [], orders = [], etapas = [], compras = [], compraLineas = [], recibidas = [] }) {
+  const rec = mapaRecibidas(recibidas)
   const mapa = mapaTallas(clavesProducto)
   const ligaPorClave = new Map(clavesProducto.map((c) => [c.producto_id, c]))
   const ordenPorId = new Map(orders.map((o) => [o.id, o]))
@@ -75,13 +114,15 @@ export function calcularRestock({ productosInv, cfg, clavesProducto = [], ligas 
     const order = ordenPorId.get(liga.order_id)
     const estado = estadoOrdenRestock(liga, order, etapas)
     const piezas = order ? tallasDeOrden(order).reduce((t, x) => t + x.cantidad, 0) : 0
+    let yaRecibidas = 0
     if (order && (estado === 'en_proceso' || estado === 'por_entrar')) {
-      for (const { talla, cantidad } of tallasDeOrden(order)) {
-        const pid = mapa.get(`${order.producto_frisa_id}|${talla}`)
-        if (pid) suma(estado === 'en_proceso' ? enProceso : porEntrar, pid, cantidad)
+      // V233: lo que ya entró en parciales está en el inventario; aquí cuenta solo lo que falta.
+      for (const { producto_id: pid, falta, recibida } of faltaDeOrden(order, mapa, rec)) {
+        if (pid) suma(estado === 'en_proceso' ? enProceso : porEntrar, pid, falta)
+        yaRecibidas += recibida
       }
     }
-    return { liga, order, estado, piezas }
+    return { liga, order, estado, piezas, recibidas: yaRecibidas }
   })
 
   const pedidas = new Set(compras.filter((c) => c.estado === 'pedida').map((c) => c.id))

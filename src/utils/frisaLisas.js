@@ -6,7 +6,7 @@ import { nombreFrisa } from './frisaColores.js'
 //   piden      = piezas de las órdenes de taller que propone el restock
 //   a comprar  = piden − stock (mínimo 0)
 
-import { tallasDeOrden } from './frisaRestock.js'
+import { faltaDeOrden, mapaRecibidas, mapaTallas } from './frisaRestock.js'
 
 const T = (s) => String(s ?? '').trim().toUpperCase()
 const C = (s) => String(s ?? '').trim().toLowerCase()
@@ -38,7 +38,9 @@ export function tipoReflejante(nombre) {
   return ''
 }
 
-export function calcularLisas({ lisas = [], productoLisa = [], productosFrisa = [], ligas = [], orders = [], talleresPropuestos = [] }) {
+export function calcularLisas({ lisas = [], productoLisa = [], productosFrisa = [], ligas = [], orders = [], talleresPropuestos = [], clavesProducto = [], recibidas = [] }) {
+  const mapa = mapaTallas(clavesProducto)
+  const rec = mapaRecibidas(recibidas)
   const lisaDe = buscadorLisa(productoLisa, lisas)
   const comprometidas = new Map()
   const piden = new Map()
@@ -52,7 +54,7 @@ export function calcularLisas({ lisas = [], productoLisa = [], productosFrisa = 
     if (liga.ingresado_en) continue
     const o = ordenPorId.get(liga.order_id)
     if (!o || o.cancelled_at || o.eliminada_en) continue
-    for (const { talla, cantidad } of tallasDeOrden(o)) {
+    for (const { talla, falta: cantidad } of faltaDeOrden(o, mapa, rec)) {
       const l = lisaDe(o.producto_frisa_id, talla)
       if (l) { suma(comprometidas, l.id, cantidad); suma(enProcesoProd, `${l.id}|${o.producto_frisa_id}`, cantidad) }
     }

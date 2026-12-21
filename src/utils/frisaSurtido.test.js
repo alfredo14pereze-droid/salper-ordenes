@@ -161,6 +161,8 @@ test('movimientos con motivo (2026-11-12)', async () => {
   assert.equal(motivoBodega({ tipo: 'ingreso_bodega', compra_id: 'c', referencia: 'Compra #1 · Lerdo' }).motivo, 'Compra recibida')
   assert.equal(motivoBodega({ tipo: 'ingreso_bodega', order_id: 'o', referencia: 'Orden de taller FR-009' }).motivo, 'Orden de taller subida a bodega')
   assert.equal(motivoBodega({ tipo: 'ajuste', referencia: 'Revisión Microsip del 06/11/2026' }).motivo, 'Ajuste por revisión Microsip')
+  assert.deepEqual(motivoBodega({ tipo: 'ingreso_bodega', order_id: 'o', referencia: 'Orden de taller FR-031 (parcial)' }), { grupo: 'entrada', motivo: 'Recepción parcial de orden de taller', detalle: 'Orden de taller FR-031' })
+  assert.equal(motivoBodega({ tipo: 'ajuste', referencia: 'Conversión: pasó a nuevo ingreso (X)' }).motivo, 'Camisa pasada a nuevo ingreso')
   assert.equal(motivoBodega({ tipo: 'ajuste', referencia: 'Conteo capturado en la app' }).motivo, 'Ajuste por conteo')
   assert.equal(motivoLisa({ tipo: 'devolucion', referencia: 'Se borró la orden FR-013' }).detalle, 'Se borró la orden FR-013')
   const r = armarMovimientos({ movs: [{ id: 1, creado_en: '2026-11-10', tipo: 'entrega', cantidad: -5, producto_id: 'x' }], lisaMovs: [{ id: 2, creado_en: '2026-11-11', tipo: 'compra', cantidad: 40, lisa_id: 'l' }],

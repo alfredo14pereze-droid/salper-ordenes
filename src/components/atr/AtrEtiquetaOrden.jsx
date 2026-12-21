@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../contexts/AuthContext'
-import { fetchAtrEstadoOrden, fetchAtrPorSubir, fetchAtrSubidaOrden } from '../../services/atrService'
+import { fetchAtrEnTaller, fetchAtrEstadoOrden, fetchAtrPorSubir, fetchAtrSubidaOrden } from '../../services/atrService'
 import { canSubirAtr } from '../../utils/permissions'
 import { formatDateTime } from '../../utils/dates'
 import AtrSubirModal from './AtrSubirModal'
@@ -40,6 +40,15 @@ export default function AtrEtiquetaOrden({ order }) {
     setModal(fila)
   }
 
+  // V233 — recibir solo lo que ya está listo.
+  async function abrirParcial() {
+    setError(null)
+    const { data, error: e } = await fetchAtrEnTaller(order.id)
+    if (e) return setError(e.message)
+    if (!data?.[0]) return setError('No hay nada por recibir de esta orden. Recarga la página.')
+    setModal({ ...data[0], parcial: true })
+  }
+
   if (!estado?.es_atr) return null
   return (
     <div className="atr-etiqueta">
@@ -57,7 +66,12 @@ export default function AtrEtiquetaOrden({ order }) {
           )}
         </div>
       ) : subida ? (
-        <span className="atr-muted">Inventario ATR: al completar Terminado, súbela a bodega para que entre al inventario.</span>
+        <div className="atr-etiqueta__fila">
+          {subida.piezas > 0
+            ? <span className="atr-etiqueta__pendiente">Recibidas {subida.piezas} {subida.piezas === 1 ? 'pieza' : 'piezas'} en bodega · la orden sigue abierta</span>
+            : <span className="atr-muted">Inventario ATR: al completar Terminado, súbela a bodega para que entre al inventario.</span>}
+          {canSubirAtr(role) && !order.eliminada_en && !order.cancelled_at && <button type="button" className="btn btn--secondary btn--small" onClick={abrirParcial}>Recibir parcial</button>}
+        </div>
       ) : estado.sumado ? (
         <span className="atr-etiqueta__ok" title={estado.sumado_en ? `Desde ${formatDateTime(estado.sumado_en)}` : undefined}>
           Sumado al inventario ATR ✓ · {estado.piezas} {estado.piezas === 1 ? 'pieza' : 'piezas'}
@@ -75,6 +89,7 @@ export default function AtrEtiquetaOrden({ order }) {
       {modal && (
         <AtrSubirModal
           orden={modal}
+          parcial={!!modal.parcial}
           onClose={() => setModal(null)}
           onListo={() => { setModal(null); cargar() }}
         />

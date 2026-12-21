@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  agruparSurtidos, calcularSurtibles, cantidadPropuesta, seccionFaltantes, nivelFaltante, prendasParaOrden, revisarSurtido, seleccionInicial, itemsAtrParaGuardar, propuestaSubida,
+  agruparSurtidos, calcularSurtibles, cantidadPropuesta, seccionFaltantes, nivelFaltante, prendasParaOrden, revisarSurtido, seleccionInicial, itemsAtrParaGuardar, propuestaSubida, totalesRecepcion,
   ocRepetida, ordenarOcs, pctSurtido, problemaRenglon, renglonesDesdePdf, repetidos, sugerirBata, textoAlias, urgenciaEntrega,
 } from './atrOc.js'
 
@@ -277,4 +277,11 @@ test('mandil de ATR: se liga por su nombre y se pone UNITALLA', () => {
   assert.equal(sugerirBata('MANDIL', [...cat, { ...MANDIL, id: 'm2', nombre: 'Mandil azul' }]).producto_id, '')
   // Las batas siguen igual con el mandil en el catálogo.
   assert.equal(sugerirBata('BATA BLANCA TALLA GRANDE SIN BOLSAS', cat).producto_id, 'sin-Blanca')
+})
+
+test('V233: subir a bodega propone solo lo que falta tras parciales', () => {
+  const lineas = [{ pedida: 10, surtida: 9, recibida: 6 }, { pedida: 5, surtida: 5, recibida: 5 }]
+  assert.deepEqual(propuestaSubida(lineas).cantidades, [3, 0])
+  assert.deepEqual(propuestaSubida([{ pedida: 10, surtida: 0, recibida: 4 }]).cantidades, [6])
+  assert.deepEqual(totalesRecepcion(lineas), { pedidas: 15, recibidas: 11, faltan: 4 })
 })

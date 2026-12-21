@@ -693,6 +693,14 @@ export const MANUALES_PROCESOS = [
         ],
       },
       {
+        texto: 'Recibir una parte (la orden todavía no termina y ya se necesitan piezas):',
+        sub: [
+          'En Frisa → Restock → Órdenes de taller, en "Órdenes de taller en proceso", dale Recibir parcial.',
+          'Escribe solo las piezas que ya están físicamente en bodega. La orden sigue abierta; al terminarla, Subir a bodega trae solo lo que falta.',
+          'Si son camisas de mezclilla normales con el logo de nuevo ingreso, dale Pasar camisas a nuevo ingreso.',
+        ],
+      },
+      {
         texto: 'Pantalón (tienda):',
         sub: [
           'Entra a Frisa → Restock → Pantalón. En "Por recibir: pedidos de pantalón que no han llegado", dale Recibir.',

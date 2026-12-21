@@ -11,10 +11,12 @@ export function motivoBodega(m) {
   if (m.tipo === 'entrega') return { grupo: 'entrega', motivo: 'Entrega a Frisa', detalle: ref }
   if (m.tipo === 'ingreso_bodega') {
     if (m.compra_id || /^Compra/i.test(ref)) return { grupo: 'entrada', motivo: 'Compra recibida', detalle: ref }
+    if (/\(parcial\)/i.test(ref)) return { grupo: 'entrada', motivo: 'Recepción parcial de orden de taller', detalle: ref.replace(/\s*\(parcial\)/i, '') }
     return { grupo: 'entrada', motivo: 'Orden de taller subida a bodega', detalle: ref }
   }
   if (m.tipo === 'ajuste') {
     if (/Microsip/i.test(ref)) return { grupo: 'ajuste', motivo: 'Ajuste por revisión Microsip', detalle: ref }
+    if (/^Conversión/i.test(ref)) return { grupo: 'ajuste', motivo: 'Camisa pasada a nuevo ingreso', detalle: ref.replace(/^Conversión:\s*/i, '') }
     if (/Conteo/i.test(ref)) return { grupo: 'ajuste', motivo: 'Ajuste por conteo', detalle: '' }
     return { grupo: 'ajuste', motivo: 'Ajuste', detalle: ref }
   }

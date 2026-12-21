@@ -34,19 +34,25 @@ export async function fetchRestockTodo() {
   const ids = li.data.map((l) => l.order_id)
   let orders = []
   let etapas = []
+  let recibidas = [] // V233: entradas parciales de órdenes que siguen abiertas
   if (ids.length) {
-    const [o, e] = await Promise.all([
+    const abiertas = li.data.filter((l) => !l.ingresado_en).map((l) => l.order_id)
+    const [o, e, rec] = await Promise.all([
       supabase.from('orders').select('id, order_number, folio_externo, status, items, producto_frisa_id, frisa_producto, requested_delivery_date, cancelled_at, eliminada_en, created_at').in('id', ids),
       supabase.from('orden_etapas').select('order_id, etapa, estado').in('order_id', ids),
+      abiertas.length
+        ? supabase.from('frisa_inv_movimientos').select('order_id, producto_id, cantidad').eq('tipo', 'ingreso_bodega').in('order_id', abiertas).range(0, 4999)
+        : { data: [], error: null },
     ])
-    if (o.error || e.error) return { data: null, error: o.error || e.error }
+    if (o.error || e.error || rec.error) return { data: null, error: o.error || e.error || rec.error }
     orders = o.data
     etapas = e.data
+    recibidas = rec.data || []
   }
   return {
     data: {
       config: niv.data.config, productos: niv.data.productos, surtidos: sl.data.surtidos, lineas: sl.data.lineas,
-      clavesProducto: cp.data, ligas: li.data, compras: co.data, compraLineas: cl.data, productosFrisa: pf.data, orders, etapas,
+      clavesProducto: cp.data, ligas: li.data, compras: co.data, compraLineas: cl.data, productosFrisa: pf.data, orders, etapas, recibidas,
       lisas: ls.data, productoLisa: pl.data, compraLineasLisa: cll.data,
     },
     error: null,
@@ -63,6 +69,9 @@ const rpc = (fn, args) => (supabase ? supabase.rpc(fn, args) : Promise.resolve(s
 export const ligarOrden = (orderId, origen = 'restock') => rpc('frisa_restock_ligar', { p_order_id: orderId, p_origen: origen })
 export const desligarOrden = (orderId) => rpc('frisa_restock_desligar', { p_order_id: orderId })
 export const subirABodega = (orderId, lineas, notas) => rpc('frisa_restock_ingresar', { p_order_id: orderId, p_lineas: lineas, p_notas: notas || null })
+// V233 — recibir una parte (la orden sigue abierta) y pasar camisas normales a nuevo ingreso.
+export const recibirParcial = (orderId, lineas, notas) => rpc('frisa_restock_ingresar_parcial', { p_order_id: orderId, p_lineas: lineas, p_notas: notas || null })
+export const pasarNuevoIngreso = (lineas, notas) => rpc('frisa_pasar_nuevo_ingreso', { p_lineas: lineas, p_notas: notas || null })
 export const crearCompra = ({ proveedor, fechaEsperada, lineas, notas }) =>
   rpc('frisa_compra_crear', { p_proveedor: proveedor, p_fecha_esperada: fechaEsperada || null, p_lineas: lineas, p_notas: notas || null })
 export const recibirCompra = (id, lineas, notas) => rpc('frisa_compra_recibir', { p_id: id, p_lineas: lineas, p_notas: notas || null })

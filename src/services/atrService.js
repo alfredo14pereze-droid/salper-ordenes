@@ -325,3 +325,16 @@ export async function subirAtrOrden(orderId, lineas, notas) {
   return supabase.rpc('atr_subir_orden', { p_order_id: orderId, p_lineas: lineas, p_notas: notas || null })
 }
 
+// V233 — Recepción parcial: órdenes de ATR en el taller con lo que falta por renglón.
+// Con orderId, solo esa orden (esté o no terminada).
+export async function fetchAtrEnTaller(orderId = null) {
+  const e = sinCliente()
+  if (e) return { data: null, error: e }
+  return supabase.rpc('atr_en_taller', { p_order_id: orderId })
+}
+
+export async function recibirAtrParcial(orderId, lineas, notas) {
+  const e = sinCliente()
+  if (e) return { data: null, error: e }
+  return supabase.rpc('atr_recibir_parcial', { p_order_id: orderId, p_lineas: lineas, p_notas: notas || null })
+}

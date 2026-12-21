@@ -344,7 +344,21 @@ export function propuestaSubida(lineas) {
   const sinSurtido = ls.length > 0 && ls.every((l) => !(Number(l.surtida) > 0))
   return {
     sinSurtido,
-    cantidades: ls.map((l) => (sinSurtido ? Number(l.pedida) || 0 : Number(l.surtida) || 0)),
+    // V233: menos lo que ya se recibió en parciales.
+    cantidades: ls.map((l) => Math.max(0, (sinSurtido ? Number(l.pedida) || 0 : Number(l.surtida) || 0) - (Number(l.recibida) || 0))),
+  }
+}
+
+// V233 — Lo que falta por recibir de un renglón y los totales de una orden.
+export function faltaPorRecibir(l) {
+  return Math.max(0, Math.max(Number(l.pedida) || 0, Number(l.surtida) || 0) - (Number(l.recibida) || 0))
+}
+export function totalesRecepcion(lineas) {
+  const ls = lineas || []
+  return {
+    pedidas: ls.reduce((t, l) => t + Math.max(Number(l.pedida) || 0, Number(l.surtida) || 0), 0),
+    recibidas: ls.reduce((t, l) => t + (Number(l.recibida) || 0), 0),
+    faltan: ls.reduce((t, l) => t + faltaPorRecibir(l), 0),
   }
 }
 
