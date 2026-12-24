@@ -9,7 +9,6 @@ import { TIPO_VENTA_MOSTRADOR } from '../../lib/constants'
 import { esOrdenMaquila } from '../../utils/maquila'
 import { esOrdenFrisa } from '../../utils/frisa'
 import FrisaSecuencia from './FrisaSecuencia'
-import FoliosExternosField from './FoliosExternosField'
 
 // Datos generales de la orden. Si el rol actual puede editarla (ventas y
 // administradores de tienda — ver canEditOrder), aparece un botón "Editar" que cambia a un formulario;
@@ -27,6 +26,7 @@ export default function OrderDetailsCard({ order, orderTypes, onUpdated, sinTitu
     orderTypeKey: order.order_type_key,
     description: order.description || '',
     requestedDeliveryDate: order.requested_delivery_date,
+    // V235 — ya no se captura; se reenvía tal cual para no borrar los que ya existen.
     foliosExternos: order.folios_externos || [],
     numeroCorte: order.numero_corte || '',
     equipo: order.equipo || '',
@@ -162,12 +162,6 @@ export default function OrderDetailsCard({ order, orderTypes, onUpdated, sinTitu
               placeholder="Opcional"
             />
           </label>
-        </div>
-        <div>
-          <span className="field-label" style={{ marginBottom: 6, display: 'block' }}>
-            Folios externos (control anterior)
-          </span>
-          <FoliosExternosField value={form.foliosExternos} onChange={(v) => updateField('foliosExternos', v)} />
         </div>
         <div>
           <span className="field-label" style={{ marginBottom: 6, display: 'block' }}>

@@ -49,7 +49,7 @@ export default function BuscarOrdenesFrisa() {
               </span>
               <span className="frisa-oc__planta">{nombreFrisa(o.frisa_producto?.nombre) || o.frisa_producto?.codigo || 'Producto Frisa'}</span>
               <span className="frisa__sub">
-                {o.folio_externo ? <>Folio externo: <strong>{o.folio_externo}</strong> · </> : 'Sin folio externo · '}
+                {o.folio_externo ? <>Folio externo: <strong>{o.folio_externo}</strong> · </> : null}
                 {piezas(o).toLocaleString('es-MX')} pzas
               </span>
             </Link>

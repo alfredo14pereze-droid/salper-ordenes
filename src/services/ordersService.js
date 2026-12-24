@@ -132,7 +132,7 @@ export async function createOrder({
       p_client_telefono: clientTelefono || null,
       p_client_correo: clientCorreo || null,
       // V42: varias órdenes de taller viejas pueden corresponder a esta
-      // misma orden en SALPER — ver FoliosExternosField.jsx.
+      // misma orden en SALPER. V235: ya no se captura.
       p_folios_externos: foliosExternos || [],
       // V38, TEMPORAL (ver CAPTURA_FECHA_CREACION_HABILITADA en
       // featureFlags.js): para subir el historial de órdenes ya activas

@@ -9292,3 +9292,10 @@ Reemplaza el Google Sheet «Caja Chica Salper». Ruta `/app/caja-chica`, solo `a
 - **Sin uso:** las secuencias `folio_seq_<tipo>` (reemplaza lo descrito en V5). Para reiniciar folios, la secuencia es `orders_folio_seq`.
 - **No incluye** pedidos (PED-), pendientes (P-), traspasos (T-) ni compras: siguen con su propia numeración.
 - SQL: `supabase/schema_v234_folio_consecutivo_unico.sql`. Ensayado en producción con reversión (8 tipos y el paso de 999 a 1000).
+
+## V235 — Ya no se captura el folio externo / del control anterior (2026-12-24, rama `folio-consecutivo-unico`, solo frontend, sin SQL)
+
+- Se quitó el campo de Nueva orden (todos los tipos, también Frisa), de Editar detalles, del detalle de Frisa y de Restock.
+- Las órdenes que ya lo traen lo conservan: se sigue viendo (solo lectura) en detalle, PDF, tarjetas y reportes, y se sigue buscando por él.
+  Al editar una orden, `folios_externos` se reenvía tal cual para no borrarlo. Un borrador viejo con folios ya no los guarda.
+- En el servidor no cambió nada (`frisa_set_folio_externo` y `p_folios_externos` siguen, sin uso desde la app para capturar).

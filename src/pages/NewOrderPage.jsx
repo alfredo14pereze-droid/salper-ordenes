@@ -36,11 +36,8 @@ import { usePrendasOperaciones } from '../hooks/usePrendasOperaciones'
 import { fijarPrendasOperaciones } from '../utils/operacionesOrden'
 import MaquilaItemsEditor from '../components/orders/MaquilaItemsEditor'
 import { esOrdenMaquila, etiquetaProcesos, fotosDeProducto, nuevaPrendaMaquila, prendaMaquila, procesosDeLaOrden, productoBorda, validarOrdenMaquila } from '../utils/maquila'
-import FoliosExternosField from '../components/orders/FoliosExternosField'
 import { admiteBordadoPorOrden, esOrdenFrisa, etiquetaSecuencia, expandirTallas, prendaFrisa, procesosDeLaOrdenFrisa, validarOrdenFrisa } from '../utils/frisa'
-import { createOrderFrisa, fetchProductosFrisa, setFolioExternoFrisa } from '../services/frisaService'
-import { FolioExternoInput } from '../components/frisa/FolioExternoFrisa'
-import { limpiarFolioExterno } from '../utils/folioExterno'
+import { createOrderFrisa, fetchProductosFrisa } from '../services/frisaService'
 import { CLIENTE_FRISA_NOMBRE } from '../lib/constants'
 import RequireRole from '../components/common/RequireRole'
 import FileDropLabel from '../components/common/FileDropLabel'
@@ -82,7 +79,6 @@ const initialForm = {
   orderTypeKey: '',
   description: '',
   requestedDeliveryDate: '',
-  foliosExternos: [],
   createdAt: '',
   // V143 — solo órdenes de maquila.
   productoId: '',
@@ -92,7 +88,6 @@ const initialForm = {
   // V155 — solo órdenes de Frisa: producto, cantidades por talla y bordado por orden.
   productoFrisaId: '',
   cantidadesFrisa: {},
-  folioExternoFrisa: '',
   bordadoFrisa: false,
 }
 
@@ -256,10 +251,10 @@ function NewOrderForm() {
       (initialDraft.items || []).some((it) => it.garment?.trim() || it.sizes?.some((s) => s.talla?.trim())))
   )
   const [draftDismissed, setDraftDismissed] = useState(false)
-  // 2026-12-11 — "Más datos (opcional)" (folios del control anterior, notas y
+  // 2026-12-11 — "Más datos (opcional)" (notas y
   // fotos) arranca abierto si el borrador ya trae algo ahí.
   const [masDatosAbierto, setMasDatosAbierto] = useState(
-    () => !atrPrefill && !!(initialDraft?.form?.foliosExternos?.length || initialDraft?.form?.description?.trim())
+    () => !atrPrefill && !!initialDraft?.form?.description?.trim()
   )
 
   // V176 — "+ Nueva orden" desde un pedido: la orden entra a ese pedido.
@@ -720,7 +715,6 @@ function NewOrderForm() {
           description: form.description.trim(),
           requestedDeliveryDate: form.requestedDeliveryDate,
           items: cleanItems,
-          foliosExternos: form.foliosExternos,
           createdAt: CAPTURA_FECHA_CREACION_HABILITADA ? form.createdAt || null : null,
         })
       : await createOrder({
@@ -733,7 +727,6 @@ function NewOrderForm() {
       requestedDeliveryDate: form.requestedDeliveryDate,
       items: cleanItems,
       lineas: llevaPrecio ? lineasParaGuardar(itemsFiltrados, { ventaMostrador }) : [],
-      foliosExternos: form.foliosExternos,
       createdAt: CAPTURA_FECHA_CREACION_HABILITADA ? form.createdAt || null : null,
     })
 
@@ -791,7 +784,6 @@ function NewOrderForm() {
       // Mismo filtro de tallas que prendaMaquila: los índices coinciden.
       lineas: lineasParaGuardar([aplicarPrecios(items[0])], { ventaMostrador }),
       description: form.description.trim(),
-      foliosExternos: form.foliosExternos,
     })
 
     if (createError) {
@@ -879,15 +871,6 @@ function NewOrderForm() {
       else data = { ...data, equipo: conEquipo.equipo }
     }
 
-    // V218 — folio externo de Frisa: se guarda aparte (no cambia create_order_frisa).
-    // Si falla, la orden ya existe: se avisa y se captura desde el detalle.
-    let folioExternoError = null
-    if (esOrdenFrisa(data.order_type_key) && limpiarFolioExterno(form.folioExternoFrisa)) {
-      const { data: conFolio, error: fErr } = await setFolioExternoFrisa(data.id, form.folioExternoFrisa)
-      if (fErr) folioExternoError = fErr.message
-      else data = { ...data, folio_externo: conFolio?.folio_externo ?? null }
-    }
-
     if (photoFiles.length > 0) {
       const { data: conFotos, error: uploadError } = await uploadOrderPhotos(data.id, photoFiles)
       if (uploadError) photoError = uploadError.message
@@ -949,7 +932,7 @@ function NewOrderForm() {
       console.error('No se pudo generar el PDF de confirmación:', pdfErr)
     }
 
-    navigate(`/orden/${data.id}`, { state: { photoUploadError: photoError, documentError, anticipoError, equipoError, folioExternoError, pedidoError, pdfPreview } })
+    navigate(`/orden/${data.id}`, { state: { photoUploadError: photoError, documentError, anticipoError, equipoError, pedidoError, pdfPreview } })
   }
 
   if (loading) return <Loading label="Cargando tipos de orden…" />
@@ -1296,10 +1279,6 @@ function NewOrderForm() {
         )}
         </fieldset>
 
-        {/* V218 — en Frisa: un folio externo de texto libre (folio de nuestro control interno).
-            Los folios del control anterior (las demás) van en "Más datos". */}
-        {esFrisa && <FolioExternoInput value={form.folioExternoFrisa || ''} onChange={(v) => updateField('folioExternoFrisa', v)} />}
-
         {!esFrisa && (
         <div>
           <span className="field-label" style={{ marginBottom: 8, display: 'block' }}>
@@ -1328,17 +1307,9 @@ function NewOrderForm() {
         <details className="form-optional" open={masDatosAbierto} onToggle={(e) => setMasDatosAbierto(e.currentTarget.open)}>
           <summary>
             Más datos (opcional){' '}
-            <span className="form-optional__que">· {esFrisa ? 'notas y fotos' : 'folios del control anterior, notas y fotos'}</span>
+            <span className="form-optional__que">· notas y fotos</span>
           </summary>
           <div className="form-optional__body">
-            {!esFrisa && (
-              <div>
-                <span className="field-label" style={{ marginBottom: 6, display: 'block' }}>
-                  Folios del control anterior
-                </span>
-                <FoliosExternosField value={form.foliosExternos} onChange={(v) => updateField('foliosExternos', v)} />
-              </div>
-            )}
             <label>
               Notas de la orden
               <textarea

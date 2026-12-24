@@ -11,10 +11,8 @@ import {
   fetchRestockTodo, buscarOrdenPorFolio, ligarOrden, desligarOrden, subirABodega, recibirParcial, pasarNuevoIngreso, crearCompra, recibirCompra, cancelarCompra,
 } from '../../services/frisaRestockService'
 import { Link } from 'react-router-dom'
-import { createOrderFrisa, setFolioExternoFrisa } from '../../services/frisaService'
-import { FolioExternoInput } from '../frisa/FolioExternoFrisa'
+import { createOrderFrisa } from '../../services/frisaService'
 import BuscarOrdenesFrisa from '../frisa/BuscarOrdenesFrisa'
-import { limpiarFolioExterno } from '../../utils/folioExterno'
 import { conInventario } from '../../utils/frisaSurtido'
 import { ESTADOS, CONFIG_INICIAL } from '../../utils/frisaNiveles'
 import { calcularRestock, itemsOrdenRestock, propuestaIngreso, paresConversion, CICLO } from '../../utils/frisaRestock'
@@ -270,7 +268,6 @@ function ListaCiclo({ titulo, filas, ciclo, queEs, todas, setTodas }) {
 function PropuestaTaller({ grupo, productoFrisa, puede, onListo, onCerrar }) {
   const [cant, setCant] = useState(() => Object.fromEntries(grupo.lineas.map((l) => [l.producto_id, l.cantidad > 0 ? String(l.cantidad) : ''])))
   const [fecha, setFecha] = useState(masDias(10))
-  const [folioExterno, setFolioExterno] = useState('')
   const [trabajando, setTrabajando] = useState(false)
   const [error, setError] = useState(null)
   const total = grupo.lineas.reduce((t, l) => t + (Number(cant[l.producto_id]) || 0), 0)
@@ -285,12 +282,9 @@ function PropuestaTaller({ grupo, productoFrisa, puede, onListo, onCerrar }) {
     })
     if (e) { setTrabajando(false); return setError(e.message) }
     const { error: e2 } = await ligarOrden(orden.id, 'restock')
-    // V218 — folio externo (opcional), aparte de create_order_frisa.
-    const { error: e3 } = limpiarFolioExterno(folioExterno) ? await setFolioExternoFrisa(orden.id, folioExterno) : { error: null }
     setTrabajando(false)
-    const sinFolio = e3 ? ` No se guardó el folio externo (${e3.message}): captúralo en el detalle de la orden.` : ''
-    if (e2) return setError(`Se creó la orden ${orden.order_number} pero no se pudo ligar: ${e2.message}. Lígala abajo con su folio.${sinFolio}`)
-    onListo(`Se creó la orden de taller ${orden.order_number} (${nombreFrisa(productoFrisa?.nombre)}, ${num(total)} pzas). Ya está en las estaciones.${sinFolio}`)
+    if (e2) return setError(`Se creó la orden ${orden.order_number} pero no se pudo ligar: ${e2.message}. Lígala abajo con su folio.`)
+    onListo(`Se creó la orden de taller ${orden.order_number} (${nombreFrisa(productoFrisa?.nombre)}, ${num(total)} pzas). Ya está en las estaciones.`)
   }
 
   return (
@@ -307,7 +301,6 @@ function PropuestaTaller({ grupo, productoFrisa, puede, onListo, onCerrar }) {
         ))}
         <label><span className="field-label">Entrega</span><input className="input" type="date" value={fecha} disabled={!puede} onChange={(e) => setFecha(e.target.value)} /></label>
       </div>
-      {puede && <FolioExternoInput value={folioExterno} onChange={setFolioExterno} id={`folio-externo-${grupo.producto_frisa_id}`} />}
       {error && <p className="form-error">{error}</p>}
       {puede
         ? <div className="frisa__botones">

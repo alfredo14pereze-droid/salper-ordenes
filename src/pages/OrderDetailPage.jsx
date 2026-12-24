@@ -166,7 +166,6 @@ function OrderDetailContent() {
     location.state?.documentError && `hubo un problema subiendo un documento: ${location.state.documentError}. Reintenta en "Dinero y documentos".`,
     location.state?.anticipoError && `hubo un problema guardando el anticipo: ${location.state.anticipoError}. Regístralo de nuevo en "Dinero y documentos".`,
     location.state?.pedidoError && location.state.pedidoError,
-    location.state?.folioExternoError && `no se guardó el folio externo: ${location.state.folioExternoError}. Captúralo en "Detalles".`,
     location.state?.equipoError && `no se guardó el equipo: ${location.state.equipoError}. Captúralo en "Detalles" → Editar.`,
   ].filter(Boolean)
 
@@ -241,7 +240,7 @@ function OrderDetailContent() {
             <div className="orden-limpia__sub">
               <OrderDetailsCard order={order} orderTypes={orderTypes} onUpdated={refresh} sinTitulo />
               {/* V218 — folio externo de la orden de taller de Frisa. */}
-              {esFrisa && <FolioExternoFrisaCard order={order} onUpdated={refresh} />}
+              {esFrisa && <FolioExternoFrisaCard order={order} />}
             </div>
           )}
         </SeccionDesplegable>
