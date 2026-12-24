@@ -9283,3 +9283,12 @@ Reemplaza el Google Sheet «Caja Chica Salper». Ruta `/app/caja-chica`, solo `a
   El índice `atr_mov_entrada_vigente_key` se cambió por `atr_mov_entrada_final_key` y `atr_mov_entrada_parcial_key`.
 - **Permisos:** los mismos de subir a bodega (`fr.bodega`, `atr.subir`). **En proceso / En taller** cuentan solo lo que falta.
 - **Orden:** primero el SQL y luego publicar (la app nueva llama a `atr_en_taller`).
+
+## V234 — Un solo consecutivo de folio para todas las órdenes (2026-12-24, rama `folio-consecutivo-unico`, solo SQL, APLICADO)
+
+- **Por qué:** cada tipo llevaba su numeración y el mismo número existía en varios tipos; al buscarlo en Microsip salían varias órdenes.
+- **Ahora:** `assign_order_folio` toma el número de `orders_folio_seq` para todos los tipos y conserva el prefijo: ESC-090, IND-091, SUB-092…
+  Arrancó en 90 porque el más alto era ESC-089. Las órdenes anteriores no cambiaron de folio.
+- **Sin uso:** las secuencias `folio_seq_<tipo>` (reemplaza lo descrito en V5). Para reiniciar folios, la secuencia es `orders_folio_seq`.
+- **No incluye** pedidos (PED-), pendientes (P-), traspasos (T-) ni compras: siguen con su propia numeración.
+- SQL: `supabase/schema_v234_folio_consecutivo_unico.sql`. Ensayado en producción con reversión (8 tipos y el paso de 999 a 1000).
