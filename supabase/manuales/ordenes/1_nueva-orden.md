@@ -28,7 +28,7 @@ titulo: Crear una orden
 4. Elige el **Cliente**. La lista solo muestra los clientes de ese tipo de orden.
 5. Pon la **Fecha de entrega**.
 6. Captura las **Prendas** (ver "Cómo capturar las prendas y sus tallas"). A la vista están prenda, color, tela, bordado/impresión y tallas; **manga, vivos, cuello, puños, logotipos y números** van en **Detalles de la prenda** (tócalo para abrirlo; si ya tiene algo capturado, se abre solo).
-7. Abre **Más datos (opcional)** si quieres agregar **Folios del control anterior**, **Notas de la orden** o **Fotos de referencia**.
+7. Abre **Más datos (opcional)** si quieres agregar **Notas de la orden** o **Fotos de referencia**.
 8. En **Precios y pago** pon el precio de cada prenda y, si dejaron anticipo, captúralo.
 9. Dale clic en **Crear orden**.
 10. Se abre la orden nueva con la vista previa de su PDF. Si lo necesitas, descárgalo desde ahí.

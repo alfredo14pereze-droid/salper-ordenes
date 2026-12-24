@@ -9299,3 +9299,4 @@ Reemplaza el Google Sheet «Caja Chica Salper». Ruta `/app/caja-chica`, solo `a
 - Las órdenes que ya lo traen lo conservan: se sigue viendo (solo lectura) en detalle, PDF, tarjetas y reportes, y se sigue buscando por él.
   Al editar una orden, `folios_externos` se reenvía tal cual para no borrarlo. Un borrador viejo con folios ya no los guarda.
 - En el servidor no cambió nada (`frisa_set_folio_externo` y `p_folios_externos` siguen, sin uso desde la app para capturar).
+- Ayuda y manual «Nueva orden» corregidos: `supabase/datos_2026-12-24_manual_sin_folio_anterior.sql` (APLICADO).

@@ -105,7 +105,7 @@ export const AYUDA_MODULOS = [
     pasos: [
       'En Datos de la orden elige el Tipo de orden, el Cliente y la Fecha de entrega (y, si aplica, el Número de corte o el Equipo).',
       'Captura cada prenda con su color, tela y Tallas y cantidades. Manga, vivos, cuello, puños, logotipos y números van en "Detalles de la prenda". Usa "+ Agregar otra prenda a esta orden" si lleva más.',
-      'En Más datos (opcional) van los Folios del control anterior, las Notas y las Fotos de referencia.',
+      'En Más datos (opcional) van las Notas y las Fotos de referencia.',
       'En Precios y pago pon el precio de cada prenda y, si dejan anticipo, quién lo recibió.',
       'Dale clic en Crear orden. Se abre la orden con la vista previa de su PDF; de ahí lo descargas.',
     ],
