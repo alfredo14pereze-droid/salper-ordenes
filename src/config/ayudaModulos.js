@@ -261,6 +261,25 @@ export const AYUDA_MODULOS = [
     roles: [R.admin_general, R.admin_fabrica, R.admin_tienda],
   },
   {
+    id: 'caja-fuerte',
+    titulo: 'Caja Fuerte',
+    queEs: 'El libro del efectivo de la caja fuerte, aparte del de Caja Chica: cada salida (cargo) y entrada (depósito) con su saldo corrido.',
+    paraQueSirve: 'Saber cuánto debe haber en la caja fuerte y en qué se fue cada salida.',
+    pasos: [
+      'Entra a Caja Chica y escoge la pestaña Caja Fuerte.',
+      'Escribe el concepto, Enter, el monto y Enter otra vez: se guarda y regresas al concepto.',
+      'Si el movimiento es de otro día, cambia la fecha; al guardar regresa a hoy.',
+      'Escoge Cargo (salida) o Depósito (entrada). En Monto, la tecla + cambia a depósito y − a cargo.',
+      'Dale Editar a un renglón para corregirlo o eliminarlo: los saldos siguientes se recalculan solos.',
+    ],
+    tips: [
+      'Las dos cajas no se mezclan: si pasas dinero de una a otra, captura la salida en una y la entrada en la otra.',
+      'Los filtros no cambian el saldo: cada renglón muestra siempre el real.',
+      'Solo la ve administración general.',
+    ],
+    roles: [R.admin_general],
+  },
+  {
     id: 'pedidos',
     titulo: 'Pedidos',
     queEs: 'Un pedido junta varias órdenes de un cliente con un solo anticipo, abonos y factura.',
@@ -933,6 +952,7 @@ export const BUSCAR_Y_DESCARGAR = {
   crm: 'En Lista, Descargar baja los prospectos filtrados; en Estadísticas, cada sección o todo, en Excel o PDF.',
   'cotizaciones-web': `Busca por nombre o empresa y filtra por estado. ${D}`,
   'caja-chica': 'Busca por concepto y filtra por fechas. Descargar Excel baja lo que se ve, con las columnas del Sheet.',
+  'caja-fuerte': 'Busca por concepto y filtra por fechas. Descargar Excel baja lo que se ve.',
   calendario: 'Busca por folio o cliente: las órdenes que coinciden se resaltan. También filtras por tipo; los días saturados no cambian.',
   estacion: 'Busca por folio, folio anterior o cliente en cualquier orden.',
   atr: 'Descargar baja lo que se ve en Excel o PDF. En "Qué nos falta", usa Descargar Excel o PDF.',

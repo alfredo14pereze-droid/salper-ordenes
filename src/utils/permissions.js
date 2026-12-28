@@ -983,3 +983,13 @@ export const CAJA_CHICA_VER_ROLES = ['admin_general', 'admin_fabrica', 'admin_ti
 export function canVerCajaChica(role) {
   return canUsarCajaChica(role) || tiene(role, 'caja.ver', () => CAJA_CHICA_VER_ROLES.includes(role))
 }
+
+// V236 — Caja Fuerte: un solo permiso para ver y capturar (caja_fuerte_puede).
+export function canUsarCajaFuerte(role) {
+  return tiene(role, 'caja.fuerte', () => role === 'admin_general')
+}
+
+// El módulo del menú: abre si se puede ver al menos una de las dos cajas.
+export function canAbrirCaja(role) {
+  return canVerCajaChica(role) || canUsarCajaFuerte(role)
+}

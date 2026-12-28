@@ -9300,3 +9300,13 @@ Reemplaza el Google Sheet «Caja Chica Salper». Ruta `/app/caja-chica`, solo `a
   Al editar una orden, `folios_externos` se reenvía tal cual para no borrarlo. Un borrador viejo con folios ya no los guarda.
 - En el servidor no cambió nada (`frisa_set_folio_externo` y `p_folios_externos` siguen, sin uso desde la app para capturar).
 - Ayuda y manual «Nueva orden» corregidos: `supabase/datos_2026-12-24_manual_sin_folio_anterior.sql` (APLICADO).
+
+## V236 — Caja Fuerte, segunda pestaña de Caja Chica (2026-12-28, rama `caja-fuerte`, SQL y movimientos APLICADOS; EN `main`/producción)
+
+- **Qué es:** otro libro de efectivo, con saldo propio, en `/app/caja-chica?caja=fuerte`. No se mezcla con Caja Chica.
+- **Base:** `caja_fuerte_movimientos`, vista `caja_fuerte_movimientos_saldo` y RPC `caja_fuerte_crear/editar/eliminar`, iguales a
+  las de V229. Sin arqueo. SQL: `supabase/schema_v236_caja_fuerte.sql`.
+- **Permiso:** `caja.fuerte` (ver y capturar), solo admin_general. Quien tiene `caja.ver` no ve la pestaña ni los datos.
+- **Pantalla:** `CajaChicaPage.jsx` pinta las dos cajas con `LibroCaja`; el servicio recibe `libro` ('caja_chica' | 'caja_fuerte').
+- **Ayuda:** `caja-fuerte` en `ayudaModulos.js`. Sin manual a propósito: los manuales los lee todo el personal.
+- **Los movimientos se cargan con un SQL fuera del repo (es público).**

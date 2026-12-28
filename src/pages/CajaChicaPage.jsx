@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { format } from 'date-fns'
 import RequireRole from '../components/common/RequireRole'
 import { Loading, ErrorState, EmptyState } from '../components/common/States'
@@ -12,7 +13,7 @@ import HistorialArqueos from '../components/caja/HistorialArqueos'
 import MovimientoModal from '../components/caja/MovimientoModal'
 import { useAuth } from '../contexts/AuthContext'
 import { useFiltrosUrl } from '../hooks/useFiltrosUrl'
-import { canUsarCajaChica, canVerCajaChica } from '../utils/permissions'
+import { canAbrirCaja, canUsarCajaChica, canUsarCajaFuerte, canVerCajaChica } from '../utils/permissions'
 import { conceptosUsados, dinero, filtrarMovimientos, movimientoDeDiferencia, reporteCajaChica, saldoDisponible, totalesMovimientos } from '../utils/cajaChica'
 import { crearMovimientoCaja, editarMovimientoCaja, eliminarMovimientoCaja, fetchArqueosCaja, fetchMovimientosCaja, fetchNombresCaja, guardarArqueoCaja } from '../services/cajaChicaService'
 import '../components/caja/cajaChica.css'
@@ -24,17 +25,43 @@ function ordenGuardado() {
 
 // V229 — Caja Chica (reemplaza el Google Sheet). Con caja.usar se captura; con
 // caja.ver (V230) solo se mira: la base rechaza cualquier escritura.
+// V236 — segunda pestaña, Caja Fuerte (?caja=fuerte): otro libro, con su propio
+// permiso (caja.fuerte) y sin arqueo.
+const CAJAS = [
+  { clave: 'chica', titulo: 'Caja Chica', libro: 'caja_chica', ayuda: 'caja-chica', conArqueo: true, ver: canVerCajaChica, usar: canUsarCajaChica },
+  { clave: 'fuerte', titulo: 'Caja Fuerte', libro: 'caja_fuerte', ayuda: 'caja-fuerte', conArqueo: false, ver: canUsarCajaFuerte, usar: canUsarCajaFuerte },
+]
+
 export default function CajaChicaPage() {
   return (
-    <RequireRole allow={canVerCajaChica}>
-      <CajaChica />
+    <RequireRole allow={canAbrirCaja}>
+      <Cajas />
     </RequireRole>
   )
 }
 
-function CajaChica() {
+function Cajas() {
   const { role } = useAuth()
-  const soloVer = !canUsarCajaChica(role)
+  const [params, setParams] = useSearchParams()
+  const permitidas = CAJAS.filter((c) => c.ver(role))
+  const caja = permitidas.find((c) => c.clave === params.get('caja')) || permitidas[0]
+  // Al cambiar de caja se quitan los filtros: eran de la otra.
+  const pestanas = permitidas.length > 1 && (
+    <div className="notas-pestanas" role="tablist" aria-label="Cajas">
+      {permitidas.map((c) => (
+        <button key={c.clave} type="button" role="tab" aria-selected={c === caja} className={'notas-pestana' + (c === caja ? ' notas-pestana--activa' : '')}
+          onClick={() => c !== caja && setParams(c.clave === 'chica' ? {} : { caja: c.clave }, { replace: true })}>
+          {c.titulo}
+        </button>
+      ))}
+    </div>
+  )
+  // `key`: cada caja monta su propio estado, nada se mezcla entre las dos.
+  return <LibroCaja key={caja.clave} caja={caja} soloVer={!caja.usar(role)} pestanas={pestanas} />
+}
+
+function LibroCaja({ caja, soloVer, pestanas }) {
+  const { libro, titulo, conArqueo } = caja
   const [filas, setFilas] = useState(null)
   const [error, setError] = useState(null)
   const [nombres, setNombres] = useState({})
@@ -54,13 +81,13 @@ function CajaChica() {
   // Solo cuenta la última lectura: una lenta no puede pisar a una más nueva.
   const cargar = useCallback(async (foco) => {
     const mio = ++turno.current
-    const { data, error: err } = await fetchMovimientosCaja()
+    const { data, error: err } = await fetchMovimientosCaja(libro)
     if (mio !== turno.current) return
     setError(err)
     if (err) return
     setFilas(data)
     if (foco) setEnfocar(foco)
-  }, [])
+  }, [libro])
 
   const cargarArqueos = useCallback(async () => {
     const { data, error: err } = await fetchArqueosCaja()
@@ -70,9 +97,9 @@ function CajaChica() {
 
   useEffect(() => {
     cargar({})
-    cargarArqueos()
+    if (conArqueo) cargarArqueos()
     fetchNombresCaja().then(({ data }) => data && setNombres(data))
-  }, [cargar, cargarArqueos])
+  }, [cargar, cargarArqueos, conArqueo])
 
   // Uno tras otro, para que `orden` quede como se capturó.
   function guardar(mov) {
@@ -80,7 +107,7 @@ function CajaChica() {
     setGuardando((n) => n + 1)
     cola.current = cola.current.then(async () => {
       let res
-      try { res = await crearMovimientoCaja(mov) } catch (e) { res = { error: e } }
+      try { res = await crearMovimientoCaja(libro, mov) } catch (e) { res = { error: e } }
       setGuardando((n) => n - 1)
       if (res.error) setFallidos((l) => [...l, { k, mov, mensaje: res.error.message }])
       else cargar({ id: res.data?.id })
@@ -101,7 +128,7 @@ function CajaChica() {
   const quitarFallido = (k) => setFallidos((l) => l.filter((f) => f.k !== k))
 
   async function editar(id, mov) {
-    const { error: err } = await editarMovimientoCaja(id, mov)
+    const { error: err } = await editarMovimientoCaja(libro, id, mov)
     if (err) return err
     setEditando(null)
     cargar()
@@ -109,7 +136,7 @@ function CajaChica() {
   }
 
   async function eliminar(id) {
-    const { error: err } = await eliminarMovimientoCaja(id)
+    const { error: err } = await eliminarMovimientoCaja(libro, id)
     if (err) return err
     setEditando(null)
     cargar()
@@ -132,12 +159,13 @@ function CajaChica() {
 
   return (
     <div className="page caja">
+      {pestanas}
       <div className="section-header">
-        <h2 className="section-title">Caja Chica <AyudaModulo id="caja-chica" /></h2>
+        <h2 className="section-title">{titulo} <AyudaModulo id={caja.ayuda} /></h2>
         <div className="acciones-titulo">
           <button type="button" className="btn btn--ghost btn--small" onClick={invertir}>{invertido ? 'Más reciente abajo' : 'Más reciente arriba'}</button>
-          <ExportarBoton compacto soloExcel nombreArchivo="Caja Chica" cargando={!filas} vacio={visibles.length === 0}
-            obtenerReporte={() => reporteCajaChica(visibles, [['Búsqueda', q.trim()], ['Desde', desde], ['Hasta', hasta]])} />
+          <ExportarBoton compacto soloExcel nombreArchivo={titulo} cargando={!filas} vacio={visibles.length === 0}
+            obtenerReporte={() => reporteCajaChica(visibles, [['Búsqueda', q.trim()], ['Desde', desde], ['Hasta', hasta]], titulo)} />
         </div>
       </div>
 
@@ -168,7 +196,7 @@ function CajaChica() {
             </div>
           ))}
 
-          <div className="caja-cuerpo">
+          <div className={'caja-cuerpo' + (conArqueo ? '' : ' caja-cuerpo--sin-arqueo')}>
           <div className="caja-libro">
           <BarraFiltros filtros={filtros} placeholder="Buscar concepto…" fechas={{ desde: 'desde', hasta: 'hasta' }} mostrando={visibles.length} total={todas.length} />
           {recienOculto && <p className="caja-aviso" role="status">El movimiento se guardó, pero los filtros no lo muestran.</p>}
@@ -177,14 +205,14 @@ function CajaChica() {
             ? <EmptyState>{todas.length === 0 ? 'Todavía no hay movimientos.' : 'No hay movimientos con estos filtros.'}</EmptyState>
             : <TablaMovimientos filas={visibles} invertido={invertido} enfocar={enfocar} onEditar={soloVer ? null : setEditando} />}
           </div>
-          <aside className="caja-lado">
+          {conArqueo && <aside className="caja-lado">
             {errorArqueos && <ErrorState error={errorArqueos} onRetry={cargarArqueos} />}
             {!arqueos ? (!errorArqueos && <Loading />) : (
               <PanelArqueo soloVer={soloVer} ultimo={arqueos[0]} nombres={nombres} saldo={saldoDisponible(todas)} onGuardar={guardarArqueo}
                 onRegistrarDiferencia={(d) => setBorrador(movimientoDeDiferencia(d, format(new Date(), 'yyyy-MM-dd')))} />
             )}
-          </aside>
-          {arqueos && <HistorialArqueos soloVer={soloVer} arqueos={arqueos} nombres={nombres} />}
+          </aside>}
+          {conArqueo && arqueos && <HistorialArqueos soloVer={soloVer} arqueos={arqueos} nombres={nombres} />}
           </div>
         </>
       )}

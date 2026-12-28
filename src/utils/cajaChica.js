@@ -50,9 +50,9 @@ export function conceptosUsados(filas) {
 }
 
 // Mismas columnas que el Google Sheet, siempre en orden cronológico.
-export function reporteCajaChica(filas, filtros = []) {
-  return crearReporte('Caja Chica', [{
-    titulo: 'Caja Chica',
+export function reporteCajaChica(filas, filtros = [], titulo = 'Caja Chica') {
+  return crearReporte(titulo, [{
+    titulo,
     columnas: ['FECHA', 'BENEFICIARIO', 'CARGOS', 'DEPOSITOS', 'SALDO'],
     filas: filas.map((m) => [
       fechaCelda(m.fecha),
