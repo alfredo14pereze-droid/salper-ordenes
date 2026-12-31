@@ -653,12 +653,15 @@ export const AYUDA_MODULOS = [
     queEs: 'Calcula cuánto cuesta el destajo de una prenda con base en sus operaciones.',
     paraQueSirve: 'Saber el costo de mano de obra por pieza y por lote antes de cotizar.',
     pasos: [
-      'En Cotizar, elige "Por prenda" o "Subir hoja de operaciones".',
-      'Elige la prenda y marca sus operaciones (o sube la foto o PDF de la hoja).',
+      'En Cotizar, elige "Por prenda", "Subir hoja de operaciones" o "Subir fotos de la prenda".',
+      'Elige la prenda y marca sus operaciones, sube la foto o PDF de la hoja, o sube fotos de la prenda y revisa las operaciones que propone.',
       'Pon piezas y operadoras para ver el costo y los días.',
       'Guárdala; la encuentras en Guardadas.',
     ],
-    tips: ['Solo es costo de destajo: no incluye sueldo base, indirectos ni margen.'],
+    tips: [
+      'Solo es costo de destajo: no incluye sueldo base, indirectos ni margen.',
+      'Con fotos, la lista es una propuesta: revisa sobre todo lo que dice "Por confirmar".',
+    ],
     roles: [R.admin_general, R.admin_fabrica],
   },
   {

@@ -35,6 +35,17 @@ El **Cotizador** calcula cuánto cuesta el destajo de una prenda con base en sus
 3. En **Revisa las operaciones**, compara **Seg. hoja** con **Seg. catálogo**. Corrige el folio donde haga falta, **Quitar** los que sobran o agrega con **+ Agregar folio**.
 4. Sigue con **Lote**, **Resultado** y **Guardar cotización** igual que por prenda.
 
+### Cómo cotizar con fotos de la prenda
+
+1. En **Cotizar**, elige **Subir fotos de la prenda**.
+2. Dale **Subir fotos**: de 1 a 4 de la misma prenda (frente, espalda, interior y detalles).
+3. En **Prenda**, elige cuál es, o deja **Que la reconozca sola**.
+4. Dale **Proponer operaciones**. Puede tardar hasta un par de minutos.
+5. En **Revisa las operaciones**, desmarca las que sobran y agrega las que faltan con **+ Agregar folio** o **Ver todas las de…**. Fíjate en las que dicen **Por confirmar** y en **Falta saber**.
+6. Sigue con **Lote**, **Resultado** y **Guardar cotización** igual que por prenda.
+
+> Es una propuesta hecha con las fotos: puede faltar o sobrar algo. Siempre revísala antes de cotizar.
+
 ### Cómo ver una cotización guardada
 
 1. Entra a la pestaña **Guardadas** y busca por nombre, prenda o nota.

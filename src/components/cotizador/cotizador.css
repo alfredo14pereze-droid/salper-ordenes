@@ -42,3 +42,12 @@
 .cotizador__hoja td { vertical-align: middle; }
 .cotizador__subir { display: flex; margin: 10px 0; }
 .cotizador__subir .btn { display: inline-flex; align-items: center; }
+
+/* V237 — cotizar desde fotos de la prenda */
+.cotizador__fotos { list-style: none; margin: 10px 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; }
+.cotizador__fotos li { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.cotizador__fotos img { width: 130px; height: 130px; object-fit: cover; border-radius: 10px; border: 1px solid var(--color-border, #e3e3e3); }
+.cotizador__subir--fotos { flex-wrap: wrap; gap: 8px; }
+.cotizador__confirmar { display: block; font-size: 13px; color: var(--color-text-muted, #666); }
+.cotizador__preguntas { margin: 8px 0; }
+.cotizador__preguntas ul { margin: 4px 0 0; padding-left: 20px; }

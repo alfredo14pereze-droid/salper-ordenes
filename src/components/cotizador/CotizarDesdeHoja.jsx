@@ -4,6 +4,7 @@ import { recognizeDocument } from '../../services/documentOcrService'
 import { guardarCotizacionHoja } from '../../services/cotizacionesService'
 import { cotizar, validarOperadoras, validarPiezas } from './calculos'
 import { folioValido, ligarHoja, operacionesQueCuentan, resumenHoja } from '../../utils/cotizarHoja'
+import { achicarImagen } from '../../utils/achicarImagen'
 import { GuardarCotizacion, PasoLote, Resultado, num } from './partes'
 import './cotizador.css'
 
@@ -24,23 +25,6 @@ const ESTADO = {
 
 let siguiente = 1
 const renglon = (x = {}) => ({ key: siguiente++, folio: '', operacion: '', segundos: null, parte: null, ...x })
-
-// Las fotos del celular suelen pesar más de 3 MB: se achican antes de mandarlas.
-async function achicarImagen(file) {
-  if (!file.type.startsWith('image/') || file.size <= 1.5 * 1024 * 1024) return file
-  try {
-    const bmp = await createImageBitmap(file)
-    const escala = Math.min(1, 2000 / Math.max(bmp.width, bmp.height))
-    const canvas = document.createElement('canvas')
-    canvas.width = Math.round(bmp.width * escala)
-    canvas.height = Math.round(bmp.height * escala)
-    canvas.getContext('2d').drawImage(bmp, 0, 0, canvas.width, canvas.height)
-    const blob = await new Promise((res) => canvas.toBlob(res, 'image/jpeg', 0.85))
-    return blob ? new File([blob], file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' }) : file
-  } catch {
-    return file
-  }
-}
 
 export default function CotizarDesdeHoja({ inicial = null, onGuardada }) {
   const [catalogo, setCatalogo] = useState(null)

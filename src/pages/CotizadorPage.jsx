@@ -4,6 +4,7 @@ import { canUsarCotizador } from '../utils/permissions'
 import Cotizador from '../components/cotizador/Cotizador'
 import CotizacionesGuardadas from '../components/cotizador/CotizacionesGuardadas'
 import CotizarDesdeHoja from '../components/cotizador/CotizarDesdeHoja'
+import CotizarDesdeFotos from '../components/cotizador/CotizarDesdeFotos'
 import { esCotizacionDeHoja } from '../utils/cotizarHoja'
 import AyudaModulo from '../components/common/AyudaModulo'
 
@@ -11,12 +12,13 @@ import AyudaModulo from '../components/common/AyudaModulo'
 // V172 — pestaña "Guardadas" con las cotizaciones que se guardaron.
 // V191 — en "Cotizar" se escoge: por prenda (marcar operaciones) o subiendo
 // la foto/PDF de una hoja de operaciones impresa.
+// V237 — o subiendo fotos de la prenda: la IA propone las operaciones.
 export default function CotizadorPage() {
   const [pestana, setPestana] = useState('cotizar') // cotizar | guardadas
   const [inicial, setInicial] = useState(null)
   const [vuelta, setVuelta] = useState(0) // para reiniciar el cotizador al abrir una guardada
   const [guardadas, setGuardadas] = useState(0)
-  const [modo, setModo] = useState('prenda') // prenda | hoja
+  const [modo, setModo] = useState('prenda') // prenda | hoja | fotos
 
   function volverACotizar(c) {
     setInicial({ nombre: c.nombre, prenda: c.prenda, folios: (c.operaciones || []).map((o) => o.folio), piezas: c.piezas, operadoras: c.operadoras })
@@ -58,6 +60,9 @@ export default function CotizadorPage() {
               <button type="button" className={'btn btn--small ' + (modo === 'hoja' ? 'btn--primary' : 'btn--secondary')} aria-pressed={modo === 'hoja'} onClick={() => cambiarModo('hoja')}>
                 Subir hoja de operaciones
               </button>
+              <button type="button" className={'btn btn--small ' + (modo === 'fotos' ? 'btn--primary' : 'btn--secondary')} aria-pressed={modo === 'fotos'} onClick={() => cambiarModo('fotos')}>
+                Subir fotos de la prenda
+              </button>
             </div>
             {inicial && (
               <div>
@@ -66,7 +71,9 @@ export default function CotizadorPage() {
                 </button>
               </div>
             )}
-            {modo === 'hoja' ? (
+            {modo === 'fotos' ? (
+              <CotizarDesdeFotos key={vuelta} onGuardada={() => setGuardadas((n) => n + 1)} />
+            ) : modo === 'hoja' ? (
               <CotizarDesdeHoja key={vuelta} inicial={inicial} onGuardada={() => setGuardadas((n) => n + 1)} />
             ) : (
               <Cotizador key={vuelta} inicial={inicial} onGuardada={() => setGuardadas((n) => n + 1)} />

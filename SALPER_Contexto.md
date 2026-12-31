@@ -9310,3 +9310,15 @@ Reemplaza el Google Sheet «Caja Chica Salper». Ruta `/app/caja-chica`, solo `a
 - **Pantalla:** `CajaChicaPage.jsx` pinta las dos cajas con `LibroCaja`; el servicio recibe `libro` ('caja_chica' | 'caja_fuerte').
 - **Ayuda:** `caja-fuerte` en `ayudaModulos.js`. Sin manual a propósito: los manuales los lee todo el personal.
 - **Los movimientos se cargan con un SQL fuera del repo (es público).**
+
+## V237 — Cotizar con fotos de la prenda (2026-12-31, rama `cotizador-fotos`, sin SQL de esquema; SIN publicar)
+
+- **Pantalla:** Cotizador → Cotizar → «Subir fotos de la prenda» (`CotizarDesdeFotos.jsx`). De 1 a 4 fotos (se achican a 1600 px);
+  la IA propone operaciones del catálogo, la persona marca, desmarca o agrega folios y cotiza. Se guarda con
+  `guardar_cotizacion_hoja` (V191), así que «Volver a cotizar» la abre en el modo de hoja. Las fotos no se guardan.
+- **Servidor:** `POST /api/prenda-operaciones` (modelo `claude-opus-5-6`, hasta 180 s). Lee el catálogo con la sesión de quien
+  pregunta; descarta folios que no están en él. Tiempos y precios siempre salen del catálogo, nunca de la IA.
+- **Reglas:** `api/_prenda/reglas.js`, sacadas de 32 hojas guardadas. Son BORRADOR: producción no las ha revisado. Para corregirlas
+  se edita ese archivo. Una prenda sin reglas se propone solo con el catálogo y la pantalla lo avisa.
+- **Pruebas:** `api/_prenda/propuesta.test.js`. La pantalla se probó con respuestas simuladas; falta probar la lectura real con la IA.
+- **Manual:** `supabase/datos_2026-12-31_manual_cotizador_fotos.sql` (PENDIENTE de aplicar).

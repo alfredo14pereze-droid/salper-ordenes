@@ -9,7 +9,7 @@ import { supabase } from '../lib/supabaseClient'
 export const MAX_OCR_FILE_SIZE_MB = 3
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'application/pdf']
 
-function fileToBase64(file) {
+export function fileToBase64(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader()
     reader.onload = () => {
